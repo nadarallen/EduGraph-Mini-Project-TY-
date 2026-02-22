@@ -15,7 +15,7 @@ export default function MyTests() {
 
     const fetchData = async () => {
         try {
-            const response = await fetch(`http://localhost:5000/api/student-tests/my-tests/${user.id || user._id}`);
+            const response = await fetch(`http://localhost:5001/api/student-tests/my-tests/${user.id || user._id}`);
             const result = await response.json();
             setData(result);
         } catch (error) {
@@ -28,7 +28,7 @@ export default function MyTests() {
     const generatePlan = async (chapter) => {
         setGenerating(true);
         try {
-            const response = await fetch(`http://localhost:5000/api/student-tests/ai/study-plan`, {
+            const response = await fetch(`http://localhost:5001/api/student-tests/ai/study-plan`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

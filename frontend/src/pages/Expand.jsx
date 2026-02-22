@@ -25,7 +25,7 @@ export default function Expand() {
         const user = JSON.parse(localStorage.getItem('user') || '{}');
         const studentId = user.id || user._id;
         if (studentId) {
-            fetch(`http://localhost:5000/api/student/${studentId}/completed-topics`)
+            fetch(`http://localhost:5001/api/student/${studentId}/completed-topics`)
                 .then(res => res.json())
                 .then(data => setCompletedNodeIds(data))
                 .catch(err => console.error("Error fetching completed topics:", err));

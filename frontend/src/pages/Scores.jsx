@@ -20,12 +20,12 @@ export default function Scores() {
 
         if (studentId) {
             // Fetch Graph Stats for mastery
-            axios.get(`http://localhost:5000/api/course/ds-course/score/${studentId}`)
+            axios.get(`http://localhost:5001/api/course/ds-course/score/${studentId}`)
                 .then(res => setGraphStats(res.data))
                 .catch(err => console.error('Graph stats error:', err));
 
             // Fetch all submissions
-            axios.get(`http://localhost:5000/api/student/${studentId}/submissions`)
+            axios.get(`http://localhost:5001/api/student/${studentId}/submissions`)
                 .then(res => {
                     setSubmissions(res.data);
                     setLoading(false);

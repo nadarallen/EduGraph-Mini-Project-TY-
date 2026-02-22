@@ -25,7 +25,7 @@ app.use("/api/auth", require("./routes/auth"));
 app.get("/test", (req, res) => res.json({ message: "Server is working!" }));
 
 // Start Server
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 8000;
 // ===== Neo4j Setup =====
 const neo4j = require("neo4j-driver");
 
