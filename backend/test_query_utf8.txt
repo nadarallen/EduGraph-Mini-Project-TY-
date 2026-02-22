@@ -1,0 +1,8 @@
+﻿[dotenv@17.2.3] injecting env (5) from .env -- tip: ΓÜÖ∩╕Å  enable debug logging with { debug: true }
+--- TEST QUERY ---
+ds-stacks | p3,p5,p6,p7,p1
+ds-linked | p8,p9,p10,p11,p1
+ds-trees | p12,p13,p14,p15
+ds-graphs | p13,p16,p17,p18
+ds-search | p3,p21,p19,p20
+ds-intro | p2,p3,p4,p1

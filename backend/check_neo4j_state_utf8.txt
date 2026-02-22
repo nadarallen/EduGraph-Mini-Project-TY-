@@ -1,0 +1,12 @@
+﻿[dotenv@17.2.3] injecting env (5) from .env -- tip: ΓÜÖ∩╕Å  override existing env vars with { override: true }
+Module count: 6
+p2 | prerequisite | Data Types
+p3 | prerequisite | Arrays
+p4 | prerequisite | Loops
+ds-stacks | module | Stacks & Queues
+p5 | prerequisite | Functions
+p6 | prerequisite | Expressions
+p7 | prerequisite | ADT
+ds-linked | module | Linked Lists
+p8 | prerequisite | Pointers
+p9 | prerequisite | Dynamic Memory

@@ -1,0 +1,18 @@
+﻿[dotenv@17.2.3] injecting env (5) from .env -- tip: ≡ƒôí add observability to secrets: https://dotenvx.com/ops
+---USERS---
+696b21bd0425038e96587062 | mandlikhrutu05@gmail.com | student
+696b22c70425038e96587066 | rutu123@gmail.com | faculty
+696b275a452af1ce84c3319e | mandlikhrutuu05@gmail.com | student
+696b3d5b66cb844c30a1c4d1 | ram@gmail.com | faculty
+6971d505e8a91d0125db63fb | shloka@gmail.com | faculty
+6984555f544b30cb44b7d6ab | siddhi@gmail.com | student
+69845792b301a0fc64b8c3b3 | car@gmail.com | faculty
+6984585cb301a0fc64b8c3b7 | ayush@gmail.com | student
+698459d65b82a3f99b641399 | arya@gmail.com | faculty
+698459f25b82a3f99b64139c | rida@gmail.com | student
+6985ef9e27a2ec954dd9b91d | seema@gmail.com | student
+6985efb927a2ec954dd9b920 | raj@gmail.com | faculty
+6985f16627a2ec954dd9b926 | tree@gmail.com | student
+69876c966abacef51969b15b | teststudent@gmail.com | student
+69876c966abacef51969b15d | testfaculty@gmail.com | faculty
+-----------

@@ -1,0 +1,18 @@
+﻿[dotenv@17.2.3] injecting env (5) from .env -- tip: ΓÜÖ∩╕Å  suppress all logs with { quiet: true }
+Connected to MongoDB
+Found 15 users:
+- Hrutuja Mandlik (mandlikhrutu05@gmail.com) [student] - Subject: CS
+- rutuu (rutu123@gmail.com) [faculty] - Subject: CS
+- hrutu (mandlikhrutuu05@gmail.com) [student] - Subject: cs
+- ram (ram@gmail.com) [faculty] - Subject: Full Stack Web Development
+- shloka (shloka@gmail.com) [faculty] - Subject: CS
+- siddhi (siddhi@gmail.com) [student] - Subject: CS
+- Car (car@gmail.com) [faculty] - Subject: Data Structure
+- Ayush (ayush@gmail.com) [student] - Subject: Data Structure
+- Arya (arya@gmail.com) [faculty] - Subject: Data Structure Analysis
+- rida (rida@gmail.com) [student] - Subject: Data Structure Analysis
+- Seema (seema@gmail.com) [student] - Subject: Data Structures
+- Raj (raj@gmail.com) [faculty] - Subject: Data Structures
+- tree (tree@gmail.com) [student] - Subject: Data Structures
+- Test Student (teststudent@gmail.com) [student] - Subject: Data Structures
+- Test Faculty (testfaculty@gmail.com) [faculty] - Subject: Data Structures

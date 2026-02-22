@@ -1,0 +1,29 @@
+﻿[dotenv@17.2.3] injecting env (5) from .env -- tip: ΓÜÖ∩╕Å  enable debug logging with { debug: true }
+ID | TYPE | NAME
+p2 | prerequisite | Data Types
+p3 | prerequisite | Arrays
+p4 | prerequisite | Loops
+ds-stacks | module | Stacks & Queues
+p5 | prerequisite | Functions
+p6 | prerequisite | Expressions
+p7 | prerequisite | ADT
+ds-linked | module | Linked Lists
+p8 | prerequisite | Pointers
+p9 | prerequisite | Dynamic Memory
+p10 | prerequisite | Structs
+p11 | prerequisite | Memory Layout
+ds-trees | module | Trees
+p12 | prerequisite | Linked Lists
+p13 | prerequisite | Recursion
+p14 | prerequisite | Stack
+p15 | prerequisite | Binary Search
+ds-graphs | module | Graphs
+p16 | prerequisite | Tree Traversal
+p17 | prerequisite | Queue & Stack
+p18 | prerequisite | Matrices
+ds-search | module | Searching
+p21 | prerequisite | Algorithms
+p19 | prerequisite | Math (Modulo)
+p20 | prerequisite | Logic
+ds-intro | module | Intro to DS
+p1 | prerequisite | Basic Programming
