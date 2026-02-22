@@ -25,10 +25,22 @@ export default function Expand() {
         const user = JSON.parse(localStorage.getItem('user') || '{}');
         const studentId = user.id || user._id;
         if (studentId) {
+            // Using relative path to utilize Vite proxy or absolute if needed.
+            // But main fix is checking Array.isArray
             fetch(`http://localhost:5001/api/student/${studentId}/completed-topics`)
                 .then(res => res.json())
-                .then(data => setCompletedNodeIds(data))
-                .catch(err => console.error("Error fetching completed topics:", err));
+                .then(data => {
+                    if (Array.isArray(data)) {
+                        setCompletedNodeIds(data);
+                    } else {
+                        console.warn("Expected array for completed topics, got:", data);
+                        setCompletedNodeIds([]);
+                    }
+                })
+                .catch(err => {
+                    console.error("Error fetching completed topics:", err);
+                    setCompletedNodeIds([]);
+                });
         }
     }, []);
 

@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
+import ModuleCard from '../components/dashboard/ModuleCard';
+import SubjectSelection from '../components/dashboard/SubjectSelection';
 
 export default function Dashboard() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -106,11 +108,6 @@ export default function Dashboard() {
     const toggleModule = (id) => {
         setOpenModuleId(openModuleId === id ? null : id);
     };
-
-                    })}
-            </div>
-        </div>
-    );
 
     const leftModules = modules.filter((_, i) => i % 2 === 0);
     const rightModules = modules.filter((_, i) => i % 2 !== 0);
