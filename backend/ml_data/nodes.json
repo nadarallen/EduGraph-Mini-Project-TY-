@@ -1,0 +1,164 @@
+[
+  {
+    "index": 0,
+    "id": "ds-graphs",
+    "name": "Graphs",
+    "type": "module"
+  },
+  {
+    "index": 1,
+    "id": "ds-intro",
+    "name": "Intro to DS",
+    "type": "module"
+  },
+  {
+    "index": 2,
+    "id": "ds-linked",
+    "name": "Linked Lists",
+    "type": "module"
+  },
+  {
+    "index": 3,
+    "id": "ds-search",
+    "name": "Searching",
+    "type": "module"
+  },
+  {
+    "index": 4,
+    "id": "ds-stacks",
+    "name": "Stacks & Queues",
+    "type": "module"
+  },
+  {
+    "index": 5,
+    "id": "ds-trees",
+    "name": "Trees",
+    "type": "module"
+  },
+  {
+    "index": 6,
+    "id": "p1",
+    "name": "Basic Programming",
+    "type": "prerequisite"
+  },
+  {
+    "index": 7,
+    "id": "p10",
+    "name": "Structs",
+    "type": "prerequisite"
+  },
+  {
+    "index": 8,
+    "id": "p11",
+    "name": "Memory Layout",
+    "type": "prerequisite"
+  },
+  {
+    "index": 9,
+    "id": "p12",
+    "name": "Linked Lists",
+    "type": "prerequisite"
+  },
+  {
+    "index": 10,
+    "id": "p13",
+    "name": "Recursion",
+    "type": "prerequisite"
+  },
+  {
+    "index": 11,
+    "id": "p14",
+    "name": "Stack",
+    "type": "prerequisite"
+  },
+  {
+    "index": 12,
+    "id": "p15",
+    "name": "Binary Search",
+    "type": "prerequisite"
+  },
+  {
+    "index": 13,
+    "id": "p16",
+    "name": "Tree Traversal",
+    "type": "prerequisite"
+  },
+  {
+    "index": 14,
+    "id": "p17",
+    "name": "Queue & Stack",
+    "type": "prerequisite"
+  },
+  {
+    "index": 15,
+    "id": "p18",
+    "name": "Matrices",
+    "type": "prerequisite"
+  },
+  {
+    "index": 16,
+    "id": "p19",
+    "name": "Math (Modulo)",
+    "type": "prerequisite"
+  },
+  {
+    "index": 17,
+    "id": "p2",
+    "name": "Data Types",
+    "type": "prerequisite"
+  },
+  {
+    "index": 18,
+    "id": "p20",
+    "name": "Logic",
+    "type": "prerequisite"
+  },
+  {
+    "index": 19,
+    "id": "p21",
+    "name": "Algorithms",
+    "type": "prerequisite"
+  },
+  {
+    "index": 20,
+    "id": "p3",
+    "name": "Arrays",
+    "type": "prerequisite"
+  },
+  {
+    "index": 21,
+    "id": "p4",
+    "name": "Loops",
+    "type": "prerequisite"
+  },
+  {
+    "index": 22,
+    "id": "p5",
+    "name": "Functions",
+    "type": "prerequisite"
+  },
+  {
+    "index": 23,
+    "id": "p6",
+    "name": "Expressions",
+    "type": "prerequisite"
+  },
+  {
+    "index": 24,
+    "id": "p7",
+    "name": "ADT",
+    "type": "prerequisite"
+  },
+  {
+    "index": 25,
+    "id": "p8",
+    "name": "Pointers",
+    "type": "prerequisite"
+  },
+  {
+    "index": 26,
+    "id": "p9",
+    "name": "Dynamic Memory",
+    "type": "prerequisite"
+  }
+]

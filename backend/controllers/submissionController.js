@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import axios from "axios";
 import Submission from "../models/Submission.js";
 import { getNeoSession } from "../config/neo4jDriver.js";
 import { recordTestResult } from "./studentTestController.js";
@@ -13,6 +14,19 @@ export const submitTestResults = async (req, res) => {
       return res.status(400).json({ msg: "Invalid Student ID format" });
     }
 
+    // Call ML Backend for predictions
+    let mlPredictions = null;
+    try {
+        const mlResponse = await axios.post("http://127.0.0.1:8000/predict", {
+            student_id: studentId.toString(),
+            topic_scores: { [topicId]: score / totalQuestions }
+        });
+        mlPredictions = mlResponse.data.predictions;
+        console.log("ML Predictions obtained from FastAPI ✅");
+    } catch (mlErr) {
+        console.warn("⚠️ Failed to reach ML Backend:", mlErr.message);
+    }
+
     const newSubmission = new Submission({
       studentId: new mongoose.Types.ObjectId(studentId),
       testType,
@@ -21,7 +35,8 @@ export const submitTestResults = async (req, res) => {
       totalQuestions,
       results,
       weakTopics,
-      aiPlan: Array.isArray(aiPlan) ? aiPlan : []
+      aiPlan: Array.isArray(aiPlan) ? aiPlan : [],
+      predictions: mlPredictions
     });
 
     console.log("Saving submission to MongoDB...");

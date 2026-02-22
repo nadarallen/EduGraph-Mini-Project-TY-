@@ -25,6 +25,7 @@ const submissionSchema = new mongoose.Schema({
     results: mongoose.Schema.Types.Mixed,
     weakTopics: [String],
     aiPlan: mongoose.Schema.Types.Mixed,
+    predictions: mongoose.Schema.Types.Mixed,
     submittedAt: {
         type: Date,
         default: Date.now
