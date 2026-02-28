@@ -6,14 +6,24 @@ import Background3D from '../components/background/Background3D';
 import Navbar from '../components/layout/Navbar';
 import { API } from "../api";
 import { useAuth } from "../context/AuthContext";
+import {
+  auth,
+  googleProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+} from "../firebase";
 
 export default function Login() {
   const navigate = useNavigate();
   const { login } = useAuth();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [userRole, setUserRole] = useState('student'); // 'student' or 'faculty'
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [userRole, setUserRole] = useState('student');
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [pendingGoogleUser, setPendingGoogleUser] = useState(null);
 
+  // ---- Email/Password Login via Firebase ----
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -23,22 +33,100 @@ export default function Login() {
     const password = e.target.password.value;
 
     try {
-      const res = await API.post("/auth/login", { email, password });
-      login(res.data.user);
-      localStorage.setItem("userRole", userRole);
+      // 1. Sign in with Firebase
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const idToken = await userCredential.user.getIdToken();
 
-      if (userRole === 'faculty') {
+      // 2. Sync with MongoDB backend
+      const res = await API.post("/auth/firebase-login", { role: userRole }, {
+        headers: { Authorization: `Bearer ${idToken}` }
+      });
+
+      login(res.data.user);
+      localStorage.setItem("userRole", res.data.user.role);
+
+      if (res.data.user.role === 'faculty') {
         navigate("/faculty/dashboard");
       } else {
         navigate("/dashboard");
       }
     } catch (err) {
-      console.error("Login failed:", err.response?.data?.msg || err.message);
-      setError(err.response?.data?.msg || "Invalid credentials. Please try again.");
+      console.error("Login failed:", err);
+      const firebaseMsg = err.code?.replace("auth/", "").replace(/-/g, " ") || "";
+      const backendMsg = err.response?.data?.msg || "";
+      setError(backendMsg || firebaseMsg || "Invalid credentials. Please try again.");
     } finally {
       setLoading(false);
     }
-  }
+  };
+
+  // ---- Google Sign-In ----
+  const handleGoogleSignIn = async () => {
+    setError("");
+    setGoogleLoading(true);
+
+    try {
+      // 1. Sign in with Google via Firebase popup
+      const result = await signInWithPopup(auth, googleProvider);
+      const idToken = await result.user.getIdToken();
+
+      // 2. Try to login/sync with MongoDB
+      const res = await API.post("/auth/firebase-login", { role: userRole }, {
+        headers: { Authorization: `Bearer ${idToken}` }
+      });
+
+      if (res.data.user) {
+        login(res.data.user);
+        localStorage.setItem("userRole", res.data.user.role);
+
+        if (res.data.user.role === 'faculty') {
+          navigate("/faculty/dashboard");
+        } else {
+          navigate("/dashboard");
+        }
+      }
+    } catch (err) {
+      console.error("Google Sign-In error:", err);
+
+      // If backend says "needsRole", this is a first-time Google user → ask for role
+      if (err.response?.data?.needsRole) {
+        setPendingGoogleUser(auth.currentUser);
+        setShowRoleModal(true);
+      } else {
+        setError(err.response?.data?.msg || "Google Sign-In failed. Please try again.");
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  // ---- Complete first-time Google login with role selection ----
+  const completeGoogleLogin = async (selectedRole) => {
+    setShowRoleModal(false);
+    setLoading(true);
+
+    try {
+      const idToken = await pendingGoogleUser.getIdToken();
+      const res = await API.post("/auth/firebase-login", { role: selectedRole }, {
+        headers: { Authorization: `Bearer ${idToken}` }
+      });
+
+      login(res.data.user);
+      localStorage.setItem("userRole", res.data.user.role);
+
+      if (res.data.user.role === 'faculty') {
+        navigate("/faculty/dashboard");
+      } else {
+        navigate("/dashboard");
+      }
+    } catch (err) {
+      console.error("Error completing Google login:", err);
+      setError(err.response?.data?.msg || "Failed to complete login.");
+    } finally {
+      setLoading(false);
+      setPendingGoogleUser(null);
+    }
+  };
 
   const containerVariants = {
     hidden: { opacity: 0, scale: 0.95 },
@@ -154,6 +242,33 @@ export default function Login() {
             </motion.div>
           </form>
 
+          {/* Divider */}
+          <motion.div variants={itemVariants} className="flex items-center gap-4 my-6">
+            <div className="flex-1 h-px bg-slate-300 dark:bg-slate-600"></div>
+            <span className="text-slate-400 dark:text-slate-500 text-sm font-medium">or</span>
+            <div className="flex-1 h-px bg-slate-300 dark:bg-slate-600"></div>
+          </motion.div>
+
+          {/* Google Sign-In Button */}
+          <motion.div variants={itemVariants}>
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={googleLoading}
+              className="w-full flex items-center justify-center gap-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 py-3.5 rounded-xl font-semibold shadow-sm transition-all"
+            >
+              <svg className="w-5 h-5" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              {googleLoading ? "Signing in..." : "Sign in with Google"}
+            </motion.button>
+          </motion.div>
+
           <motion.div variants={itemVariants} className="mt-8 text-center">
             <p className="text-slate-500 dark:text-slate-400 text-sm">
               Don't have a node yet? <button onClick={() => navigate('/create-account')} className="text-blue-600 dark:text-blue-400 font-medium hover:underline hover:text-blue-700 dark:hover:text-blue-300">Join the Network</button>
@@ -162,6 +277,42 @@ export default function Login() {
 
         </motion.div>
       </div>
+
+      {/* Role Selection Modal — for first-time Google Sign-In users */}
+      {showRoleModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white dark:bg-slate-800 rounded-2xl p-8 max-w-sm w-full mx-4 shadow-2xl border border-slate-200 dark:border-slate-700"
+          >
+            <h2 className="text-xl font-bold mb-2 text-slate-800 dark:text-white">Welcome to EduGraph!</h2>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">
+              Select your role to get started with Google Sign-In.
+            </p>
+            <div className="space-y-3">
+              <button
+                onClick={() => completeGoogleLogin('student')}
+                className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition-colors"
+              >
+                🎓 I'm a Student
+              </button>
+              <button
+                onClick={() => completeGoogleLogin('faculty')}
+                className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition-colors"
+              >
+                👨‍🏫 I'm a Faculty Member
+              </button>
+            </div>
+            <button
+              onClick={() => { setShowRoleModal(false); setPendingGoogleUser(null); }}
+              className="w-full mt-4 py-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-sm transition-colors"
+            >
+              Cancel
+            </button>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }

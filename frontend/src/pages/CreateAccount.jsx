@@ -3,6 +3,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import "./CreateAccount.css";
+import {
+  auth,
+  createUserWithEmailAndPassword,
+} from "../firebase";
 
 const CreateAccount = () => {
   const navigate = useNavigate();
@@ -28,13 +32,40 @@ const CreateAccount = () => {
     setLoading(true);
 
     try {
-      const res = await API.post("/auth/register", formData);
+      // 1. Create user in Firebase Auth
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        formData.email,
+        formData.password
+      );
+      const idToken = await userCredential.user.getIdToken();
+
+      // 2. Create corresponding MongoDB user via backend
+      const res = await API.post("/auth/firebase-register", {
+        name: formData.name,
+        role: formData.role,
+      }, {
+        headers: { Authorization: `Bearer ${idToken}` }
+      });
+
       if (res.status === 201) {
+        // Sign out so user can explicitly login
+        await auth.signOut();
         navigate("/login");
       }
     } catch (err) {
-      console.error("Registration failed:", err.response?.data?.msg || err.message);
-      setError(err.response?.data?.msg || "Registration failed. Please try again.");
+      console.error("Registration failed:", err);
+
+      // Handle Firebase-specific errors
+      if (err.code === "auth/email-already-in-use") {
+        setError("This email is already registered. Try logging in instead.");
+      } else if (err.code === "auth/weak-password") {
+        setError("Password should be at least 6 characters.");
+      } else if (err.code === "auth/invalid-email") {
+        setError("Please enter a valid email address.");
+      } else {
+        setError(err.response?.data?.msg || "Registration failed. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -98,9 +129,10 @@ const CreateAccount = () => {
             <input
               type="password"
               name="password"
-              placeholder="Password"
+              placeholder="Password (min 6 characters)"
               onChange={handleChange}
               required
+              minLength={6}
               className="create-account-input"
               style={{ width: '100%', padding: '0.75rem', marginBottom: '1rem', borderRadius: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
             />

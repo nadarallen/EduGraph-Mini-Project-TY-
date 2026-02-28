@@ -7,6 +7,8 @@ import { Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import StudentList from '../components/dashboard/StudentList';
 import QuestionBank from '../components/dashboard/QuestionBank';
+import AddQuestionModal from '../components/dashboard/AddQuestionModal';
+import StudentProgressModal from '../components/dashboard/StudentProgressModal';
 import { API } from '../api';
 import axios from 'axios';
 import { questionPool } from '../data/questions';

@@ -73,11 +73,18 @@ export const handleGenerateStudyPlan = async (req, res) => {
  * This should be called by your existing evaluation logic.
  */
 export const recordTestResult = async (data) => {
-    const {
+    let {
         studentId, subject, chapter, testType,
         score, totalMarks, btlLevelAtAttempt,
         isCorrect, consecutiveCorrect
     } = data;
+
+    // Normalize testType to match Mongoose Enum ["MCQ", "Descriptive", "Coding"]
+    if (testType) {
+        if (testType.toLowerCase() === 'mcq') testType = 'MCQ';
+        else if (testType.toLowerCase() === 'descriptive') testType = 'Descriptive';
+        else if (testType.toLowerCase() === 'coding') testType = 'Coding';
+    }
 
     const percentage = (score / totalMarks) * 100;
 

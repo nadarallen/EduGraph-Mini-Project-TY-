@@ -5,12 +5,21 @@ from pydantic import BaseModel
 from typing import Dict, List, Any
 import uvicorn
 import torch
-
+from fastapi.middleware.cors import CORSMiddleware
 from model.gcn import GraphEDU_GCN
 from model.bayesian import mc_dropout_predict
+from rag.generator import generate_remedial_plan
 
-app = FastAPI(title="GraphEDU ML Backend (GCN + BNN)", version="1.0.0")
+app = FastAPI(title="GraphEDU ML Backend (GCN + BNN + RAG)", version="1.0.0")
 
+# Add CORS Middleware to allow requests from the React frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Adjust in production
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 # Load graph data statically for now (extracted from Neo4j)
 try:
     with open("../backend/ml_data/nodes.json", "r") as f:
@@ -34,9 +43,20 @@ class InferenceRequest(BaseModel):
     student_id: str
     topic_scores: Dict[str, float]  # e.g. {"ds-intro": 0.8, "ds-arrays": 0.4}
 
+class RemedialRequest(BaseModel):
+    topic_name: str
+
 @app.get("/health")
 def health_check():
     return {"status": "ok", "graph_loaded": edge_index is not None}
+
+@app.post("/generate-remedial-content")
+def generate_remedial_content(req: RemedialRequest):
+    try:
+        plan = generate_remedial_plan(req.topic_name)
+        return {"topic": req.topic_name, "remedial_plan": plan}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/predict")
 def predict_performance(req: InferenceRequest):

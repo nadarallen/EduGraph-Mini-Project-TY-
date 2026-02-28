@@ -3,21 +3,26 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 export default function ProtectedRoute({ children }) {
-  const auth = useAuth(); // get the auth state
+  const auth = useAuth();
 
-  // Check if auth is null (context not yet loaded)
+  // Check if auth context is loaded
   if (!auth) {
-    return <div>Loading...</div>; // or a spinner
+    return <div>Loading...</div>;
   }
 
-  const { user } = auth;
+  const { user, firebaseUser, loading } = auth;
   const location = useLocation();
 
-  // If user not logged in, redirect to login
-  if (!user) {
+  // Still loading auth state
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+
+  // If no Firebase user OR no MongoDB profile, redirect to login
+  if (!firebaseUser || !user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // If user exists, render the protected children
+  // User is authenticated, render children
   return children;
 }

@@ -183,11 +183,31 @@ export default function Expand() {
     }, [searchParams]);
 
 
+    // State for generated RAG tutorials
+    const [ragContent, setRagContent] = useState({});
+
     const handleNodeClick = (node) => {
         setSelectedNode(node);
         const currentZoom = fgRef.current.zoom();
         const shift = (window.innerWidth / 4) / currentZoom;
         fgRef.current.centerAt(node.x + shift, node.y, 1000);
+
+        // Fetch remedial RAG content if it's a weak node and we haven't fetched it yet
+        if (highlightedNodeIds.includes(node.id) && !ragContent[node.id]) {
+            fetch('http://localhost:8000/generate-remedial-content', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ topic_name: node.name })
+            })
+            .then(res => res.json())
+            .then(data => {
+                setRagContent(prev => ({ ...prev, [node.id]: data.remedial_plan }));
+            })
+            .catch(err => {
+                console.error("RAG fetch error:", err);
+                setRagContent(prev => ({ ...prev, [node.id]: "Error generating AI tutorial. Please review standard material." }));
+            });
+        }
     };
 
     const handleBackgroundClick = () => {
@@ -360,16 +380,37 @@ export default function Expand() {
                                 {selectedNode.detail || selectedNode.desc || "No description available."}
                             </p>
 
-                            {selectedNode.why && (
-                                <div className="mb-4">
-                                    <h5 className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                                        Why it's Required
-                                    </h5>
-                                    <p className="text-xs text-slate-600 dark:text-slate-300 italic border-l-2 border-slate-300 dark:border-slate-700 pl-3">
-                                        {selectedNode.why}
-                                    </p>
-                                </div>
-                            )}
+                                {selectedNode.why && (
+                                    <div className="mb-4">
+                                        <h5 className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                                            Why it's Required
+                                        </h5>
+                                        <p className="text-xs text-slate-600 dark:text-slate-300 italic border-l-2 border-slate-300 dark:border-slate-700 pl-3">
+                                            {selectedNode.why}
+                                        </p>
+                                    </div>
+                                )}
+
+                                {/* RAG AI Remedial Tutorial (Only for Weak Nodes) */}
+                                {highlightedNodeIds.includes(selectedNode.id) && (
+                                    <div className="mb-4 p-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                                        <h5 className="text-xs font-bold uppercase text-red-600 dark:text-red-400 mb-2 flex items-center gap-2">
+                                            <AlertCircle className="w-4 h-4" /> AI Remedial Tutorial
+                                        </h5>
+                                        {ragContent[selectedNode.id] ? (
+                                            <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+                                                {ragContent[selectedNode.id].split('\n').map((paragraph, i) => (
+                                                    <p key={i} className="mb-2 last:mb-0">{paragraph}</p>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="flex flex-col items-center justify-center py-4">
+                                                <div className="w-5 h-5 border-2 border-red-300 border-t-red-600 rounded-full animate-spin mb-2"></div>
+                                                <span className="text-xs text-red-600/80">Generating curriculum...</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
 
                             {selectedNode.references && (
                                 <div className="mb-6">

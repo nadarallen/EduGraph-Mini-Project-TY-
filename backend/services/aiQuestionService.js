@@ -200,49 +200,42 @@ Return ONLY the JSON array.`;
  * Service to generate a personalized study plan from Ollama
  */
 export const generateStudyPlan = async (subject, chapter, averageScore, currentBTL) => {
-  const OLLAMA_URL = "http://localhost:11434/api/generate";
-  const model = "llama3";
-
-  const prompt = `Generate a personalized AI study plan for a student in:
-    Subject: ${subject}
-    Chapter: ${chapter}
-    
-    Student Performance:
-    Average Score: ${averageScore}%
-    Current BTL Level: ${currentBTL} (1-4)
-
-    Requirements:
-    - Identify potential weak areas based on the score and level.
-    - Recommend specific practice topics for "${chapter}".
-    - Set a realistic next goal BTL.
-    - Return ONLY valid JSON.
-    
-    JSON Structure:
-    {
-      "weakAreas": ["Area 1", "Area 2"],
-      "recommendedPractice": "Summary of what to practice next",
-      "nextGoalBTL": ${Math.min(4, Math.ceil(currentBTL + 0.5))},
-      "improvementSteps": ["Step 1", "Step 2", "Step 3"]
-    }`;
+  const FASTAPI_RAG_URL = "http://localhost:8000/generate-remedial-content";
 
   try {
-    const response = await fetch(OLLAMA_URL, {
+    const response = await fetch(FASTAPI_RAG_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: model,
-        prompt: prompt,
-        stream: false,
-        format: "json"
+        topic_name: chapter
       })
     });
 
-    if (!response.ok) throw new Error(`Ollama error: ${response.statusText}`);
+    if (!response.ok) {
+       console.warn(`FastAPI RAG error: ${response.statusText}. Falling back to default plan.`);
+       return {
+          weakAreas: [chapter],
+          recommendedPractice: `Focus heavily on understanding the core principles of ${chapter}.`,
+          nextGoalBTL: Math.min(4, Math.ceil(currentBTL + 0.5)),
+          improvementSteps: ["Review class notes", "Watch relevant tutorials", "Solve 5 basic problems"]
+       };
+    }
 
     const data = await response.json();
-    return JSON.parse(data.response);
+    
+    // The Python RAG returns a markdown block. We must format it to match the expected JSON for the frontend
+    return {
+      weakAreas: [chapter],
+      recommendedPractice: data.remedial_plan,
+      nextGoalBTL: Math.min(4, Math.ceil(currentBTL + 0.5)),
+      improvementSteps: [
+         "Read through the personalized RAG tutorial above", 
+         "Review the highlighted prerequisite nodes in the Graph View", 
+         `Take a descriptive test on ${chapter} to verify understanding`
+      ]
+    };
   } catch (error) {
-    console.error("AI Study Plan Service Error:", error);
+    console.error("AI RAG Study Plan Service Error:", error);
     throw error;
   }
 };
