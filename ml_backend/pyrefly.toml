@@ -1,0 +1,4 @@
+python_interpreter = "/Users/karthiks/Desktop/Mini Project /ml_backend/venv/bin/python"
+site_package_path = [
+  "/Users/karthiks/Desktop/Mini Project /ml_backend/venv/lib/python3.13/site-packages"
+]

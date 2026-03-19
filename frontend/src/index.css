@@ -558,8 +558,7 @@
     border: 1px solid rgba(255, 255, 255, 0.8);
     box-shadow: 0 20px 40px -10px rgba(30, 41, 59, 0.1);
     border-radius: 24px;
-    opacity: 0;
-    /* Handled by GSAP, but good to have base */
+    opacity: 1; /* Fixed visibility glitch caused by new stacking contexts and ScrollTrigger */
     transition: transform 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
   }
 
