@@ -32,6 +32,27 @@ export default function Login() {
     const email = e.target.username.value;
     const password = e.target.password.value;
 
+    // HARDCODED MOCK LOGIN BYPASS
+    if (email === "user1@gmail.com" && password === "1234") {
+      console.log("Mock Login Successful");
+      const mockUser = {
+        name: "User1",
+        email: "user1@gmail.com",
+        role: userRole,
+      };
+      
+      login(mockUser);
+      localStorage.setItem("userRole", mockUser.role);
+
+      if (mockUser.role === 'faculty') {
+        navigate("/faculty/dashboard");
+      } else {
+        navigate("/dashboard");
+      }
+      setLoading(false);
+      return;
+    }
+
     try {
       // 1. Sign in with Firebase
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
