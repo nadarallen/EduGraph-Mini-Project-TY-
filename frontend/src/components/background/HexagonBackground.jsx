@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, Lightformer } from '@react-three/drei';
+import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -20,7 +20,7 @@ for (let i = 0; i < 6; i++) {
 const extrudeSettings = {
     depth: 0.8,
     bevelEnabled: true,
-    bevelSegments: 4,
+    bevelSegments: 2, // Decimated from 4 for brutalist mobile performance
     steps: 1,
     bevelSize: 0.05,
     bevelThickness: 0.05,
@@ -267,6 +267,7 @@ function Hexagon({ node, isHovered, onPointerEnter, onPointerLeave, baseColor, h
 
 export default function HexagonBackground() {
     const { theme } = useTheme();
+    const [dpr, setDpr] = useState(1.5);
 
     return (
         <div className="absolute inset-0 z-0 pointer-events-none">
@@ -278,9 +279,10 @@ export default function HexagonBackground() {
                         near: 0.1,
                         far: 1000
                     }}
-                    dpr={[1, 1.5]} // Hardware clamp to prevent Retina pixel lag
+                    dpr={[1, dpr]} // Dynamic scaling hook
                     gl={{ powerPreference: "high-performance", antialias: false }} // Disable brutal MSAA on 500+ geometries
                 >
+                    <PerformanceMonitor onDecline={() => setDpr(1)} />
                     <color attach="background" args={[theme === 'dark' ? '#040914' : '#f8fafc']} />
                     
                     <ambientLight intensity={theme === 'dark' ? 0.3 : 0.6} />

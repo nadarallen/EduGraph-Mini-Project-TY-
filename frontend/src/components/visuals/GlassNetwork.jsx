@@ -1,8 +1,9 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, Line } from '@react-three/drei';
+import { Environment, Line, PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 import { useTheme } from '../../context/ThemeContext';
+import { MousePointer2 } from 'lucide-react';
 
 const ARCHITECTURE = [3, 4, 4, 2];
 
@@ -102,8 +103,8 @@ function Droplet({ position, materialProps, glowTexture, layer, index, activeCar
             </sprite>
             
             {/* The Glass Droplet */}
-            <mesh ref={meshRef} castShadow receiveShadow scale={[1, 1, 0.5]}>
-                <sphereGeometry args={[0.4, 64, 64]} />
+            <mesh ref={meshRef} scale={[1, 1, 0.5]}>
+                <sphereGeometry args={[0.4, 32, 32]} />
                 <meshPhysicalMaterial {...materialProps} emissive="#000000" emissiveIntensity={0} />
                 <pointLight ref={lightRef} distance={6} decay={2} intensity={0} color="#000000" />
             </mesh>
@@ -113,11 +114,24 @@ function Droplet({ position, materialProps, glowTexture, layer, index, activeCar
 
 export default function GlassNetwork({ activeCard }) {
     const { theme } = useTheme();
+    const [dpr, setDpr] = useState(1.5);
 
     return (
         <div className="w-full h-full relative cursor-default">
             
-            <Canvas camera={{ position: [0, 0, 10], fov: 45 }} className="z-10 absolute inset-0 pointer-events-none">
+            {/* Interactive Discovery Hint */}
+            <div className={`absolute top-6 right-6 z-20 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium backdrop-blur-md border shadow-lg pointer-events-none transition-all duration-500
+                ${theme === 'dark' 
+                    ? 'bg-slate-800/40 border-slate-700/50 text-slate-300 shadow-black/20' 
+                    : 'bg-white/40 border-slate-200/50 text-slate-600 shadow-slate-200/50'}
+                ${activeCard ? 'opacity-0 translate-y-[-10px]' : 'opacity-100 translate-y-0'}
+            `}>
+                <MousePointer2 className="w-4 h-4 animate-bounce" />
+                <span>Hover over the left panel to explore</span>
+            </div>
+
+            <Canvas camera={{ position: [0, 0, 10], fov: 45 }} dpr={[1, dpr]} className="z-10 absolute inset-0 pointer-events-none">
+                <PerformanceMonitor onDecline={() => setDpr(1)} />
                 <ambientLight intensity={theme === 'dark' ? 0.4 : 1.2} />
                 
                 {/* Dramatic directional lighting to highlight spherical edges */}
