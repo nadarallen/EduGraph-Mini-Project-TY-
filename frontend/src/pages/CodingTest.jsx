@@ -69,7 +69,7 @@ export default function CodingTest() {
 
                 if (studentId) {
                     try {
-                        await fetch('http://localhost:5001/api/submissions', {
+                        await fetch('https://edugraph-mini-project-ty.onrender.com/api/submissions', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({

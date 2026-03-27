@@ -27,7 +27,7 @@ export default function Expand() {
         if (studentId) {
             // Using relative path to utilize Vite proxy or absolute if needed.
             // But main fix is checking Array.isArray
-            fetch(`http://localhost:5001/api/student/${studentId}/completed-topics`)
+            fetch(`https://edugraph-mini-project-ty.onrender.com/api/student/${studentId}/completed-topics`)
                 .then(res => res.json())
                 .then(data => {
                     if (Array.isArray(data)) {

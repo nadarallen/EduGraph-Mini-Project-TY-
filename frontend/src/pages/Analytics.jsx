@@ -25,17 +25,17 @@ export default function Analytics() {
 
         if (studentId) {
             // Fetch Graph Stats
-            axios.get(`http://localhost:5001/api/course/ds-course/score/${studentId}`)
+            axios.get(`https://edugraph-mini-project-ty.onrender.com/api/course/ds-course/score/${studentId}`)
                 .then(res => setGraphStats(res.data))
                 .catch(err => console.error('Graph stats error:', err));
 
             // Fetch Submissions
-            axios.get(`http://localhost:5001/api/student/${studentId}/submissions`)
+            axios.get(`https://edugraph-mini-project-ty.onrender.com/api/student/${studentId}/submissions`)
                 .then(res => setSubmissions(res.data))
                 .catch(err => console.error('Submissions fetch error:', err));
 
             // Fetch Detailed Progress
-            axios.get(`http://localhost:5001/api/student/${studentId}/detailed-progress`)
+            axios.get(`https://edugraph-mini-project-ty.onrender.com/api/student/${studentId}/detailed-progress`)
                 .then(res => {
                     console.log("Analytics: Detailed progress fetched ✅", res.data);
                     setDetailedProgress(res.data);

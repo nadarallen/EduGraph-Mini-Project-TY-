@@ -3,7 +3,7 @@ import axios from "axios";
 import { auth } from "./firebase";
 
 export const API = axios.create({
-  baseURL: "http://localhost:5001/api",
+  baseURL: "https://edugraph-mini-project-ty.onrender.com/api",
   headers: {
     "Content-Type": "application/json",
   },

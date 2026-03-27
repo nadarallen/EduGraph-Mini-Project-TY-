@@ -29,7 +29,7 @@ export default function DescriptiveTest() {
 
         if (studentId) {
             try {
-                await axios.post('http://localhost:5001/api/submissions', {
+                await axios.post('https://edugraph-mini-project-ty.onrender.com/api/submissions', {
                     studentId,
                     testType: 'descriptive',
                     topicId: 'ds-theoretical',

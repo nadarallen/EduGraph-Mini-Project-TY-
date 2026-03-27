@@ -89,17 +89,17 @@ export default function Dashboard() {
         const studentId = user.id || user._id;
         if (studentId && selectedSubject === 'ds') {
             // Fetch graph stats
-            axios.get(`http://localhost:5001/api/course/ds-course/score/${studentId}`)
+            axios.get(`https://edugraph-mini-project-ty.onrender.com/api/course/ds-course/score/${studentId}`)
                 .then(res => setGraphStats(res.data))
                 .catch(err => console.error('Neo4j error:', err));
 
             // Fetch submissions
-            axios.get(`http://localhost:5001/api/student/${studentId}/submissions`)
+            axios.get(`https://edugraph-mini-project-ty.onrender.com/api/student/${studentId}/submissions`)
                 .then(res => setSubmissions(res.data))
                 .catch(err => console.error('Submissions fetch error:', err));
 
             // Fetch detailed progress
-            axios.get(`http://localhost:5001/api/student/${studentId}/detailed-progress`)
+            axios.get(`https://edugraph-mini-project-ty.onrender.com/api/student/${studentId}/detailed-progress`)
                 .then(res => setDetailedProgress(res.data))
                 .catch(err => console.error('Detailed progress error:', err));
         }
