@@ -11,7 +11,7 @@
 import mongoose from "mongoose";
 import dotenv from "dotenv";
 import admin from "../config/firebaseAdmin.js";
-import User from "../models/user.js";
+import User from "../models/User.js";
 import crypto from "crypto";
 
 dotenv.config();
