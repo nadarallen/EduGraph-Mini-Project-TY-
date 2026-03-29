@@ -11,6 +11,7 @@ import facultyRoutes from "./routes/facultyRoutes.js";
 import studentRoutes from "./routes/studentRoutes.js";
 import submissionRoutes from "./routes/submissionRoutes.js";
 import courseRoutes from "./routes/courseRoutes.js";
+import syllabusRoutes from "./routes/syllabusRoutes.js";
 import "./config/neo4jDriver.js";
 
 dotenv.config();
@@ -44,6 +45,7 @@ app.use("/api/students", studentRoutes);
 app.use("/api/student", studentRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/course", courseRoutes);
+app.use("/api/syllabus", syllabusRoutes);
 
 
 // ---------------- START SERVER ----------------

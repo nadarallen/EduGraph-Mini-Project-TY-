@@ -360,12 +360,12 @@ export default function Result() {
 
                     {/* Footer Actions */}
                     <div className="mt-10 flex flex-col md:flex-row justify-center gap-4">
-                        <Link
-                            to="/dashboard"
+                        <button
+                            onClick={() => navigate(-1)}
                             className="px-8 py-3 bg-slate-800 dark:bg-slate-700 text-white rounded-xl font-medium hover:bg-slate-900 dark:hover:bg-slate-600 transition-all shadow-lg shadow-slate-800/20 dark:shadow-slate-900/20 flex items-center justify-center gap-2"
                         >
-                            <ArrowLeft className="w-4 h-4" /> Return to Dashboard
-                        </Link>
+                            <ArrowLeft className="w-4 h-4" /> Back
+                        </button>
 
                         {/* Indepth Analysis Button */}
                         {location.state?.weakTopicIds?.length > 0 && (

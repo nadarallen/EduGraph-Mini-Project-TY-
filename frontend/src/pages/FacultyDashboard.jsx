@@ -11,6 +11,7 @@ import AddQuestionModal from '../components/dashboard/AddQuestionModal';
 import StudentProgressModal from '../components/dashboard/StudentProgressModal';
 import { API } from '../api';
 import axios from 'axios';
+import SyllabusUploader from '../components/dashboard/SyllabusUploader';
 import { questionPool } from '../data/questions';
 import { descriptiveQuestions } from '../data/descriptiveQuestions';
 import {
@@ -248,7 +249,8 @@ export default function FacultyDashboard() {
                         <p className="text-slate-500">{selectedChapter || 'Master the building blocks of efficient software.'}</p>
                     </div>
 
-
+                    {/* ✅ SYLLABUS AI UPLOADER */}
+                    <SyllabusUploader />
 
                     {/* ✅ STUDENTS LIST SECTION (NEW) */}
                     {/* ✅ STUDENTS LIST SECTION (REFACTORED) */}

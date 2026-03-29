@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import ForceGraph2D from 'react-force-graph-2d';
 import { useTheme } from '../context/ThemeContext';
@@ -8,7 +7,7 @@ import { ArrowLeft, BookOpen, AlertCircle, Share2, Globe } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 export default function Expand() {
-    const { theme } = useTheme();
+    const { theme, toggleTheme } = useTheme();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const fgRef = useRef();
@@ -16,7 +15,45 @@ export default function Expand() {
     // State
     const [selectedNode, setSelectedNode] = useState(null);
     const [viewMode, setViewMode] = useState('focused'); // 'focused' (original) or 'galaxy' (new)
-    const [activeModuleId, setActiveModuleId] = useState(searchParams.get('module') || dsModules[0].id);
+    const [dynamicModules, setDynamicModules] = useState(dsModules);
+
+    const [activeModuleId, setActiveModuleId] = useState(searchParams.get('module') || dynamicModules[0]?.id);
+
+    useEffect(() => {
+        fetch('http://localhost:5001/api/syllabus/graph-data')
+            .then(res => {
+                if (!res.ok) throw new Error("Failed to fetch dynamic graph data");
+                return res.json();
+            })
+            .then(data => {
+                if (data && data.length > 0) {
+                    // Force alphabetical sorting on the frontend to ensure legacy "ds-X" indices correctly map
+                    // to dynamically generated modules whose database fetch order may be natively scrambled.
+                    data.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+                    
+                    setDynamicModules(data);
+                    
+                    let targetId = searchParams.get('module') || activeModuleId;
+                    
+                    // The Dashboard uses legacy 'ds-1', 'ds-2', etc. ids. 
+                    // We must map these static dashboard buttons to the dynamic AI-generated indices!
+                    if (targetId && targetId.startsWith('ds-') && targetId.length <= 4) {
+                        const idx = parseInt(targetId.replace('ds-', '')) - 1;
+                        if (!isNaN(idx) && data[idx]) {
+                            targetId = data[idx].id;
+                        }
+                    }
+
+                    // Update active module if it's invalid
+                    if (!data.find(m => m.id === targetId)) {
+                        setActiveModuleId(data[0].id);
+                    } else {
+                        setActiveModuleId(targetId);
+                    }
+                }
+            })
+            .catch(err => console.error("Could not fetch dynamic modules:", err));
+    }, []);
 
     // ✅ Completed Nodes from DB
     const [completedNodeIds, setCompletedNodeIds] = useState([]);
@@ -44,25 +81,75 @@ export default function Expand() {
         }
     }, []);
 
-    // Sync URL with active module
+    // Sync URL with active module without stacking browser history
     useEffect(() => {
-        setSearchParams(prev => {
-            const newParams = new URLSearchParams(prev);
-            newParams.set('module', activeModuleId);
-            return newParams;
-        });
-    }, [activeModuleId]);
+        if (activeModuleId && !activeModuleId.startsWith("ds-")) {
+            setSearchParams(prev => {
+                const newParams = new URLSearchParams(prev);
+                if (newParams.get('module') !== activeModuleId) {
+                    newParams.set('module', activeModuleId);
+                    return newParams;
+                }
+                return prev;
+            }, { replace: true });
+        }
+    }, [activeModuleId, setSearchParams]);
+
+    // Handle incoming URL changes (Sidebar/Dashboard Clicks)
+    useEffect(() => {
+        let newModuleId = searchParams.get('module');
+        if (newModuleId && dynamicModules.length > 0) {
+            // Complete map from ALL static legacy IDs -> positional index
+            const legacyIdToIndex = {
+                'ds-intro': 0,
+                'ds-stacks': 1,
+                'ds-linked': 2,
+                'ds-trees': 3,
+                'ds-graphs': 4,
+                'ds-search': 5,
+                // Short numeric form fallback
+                'ds-1': 0, 'ds-2': 1, 'ds-3': 2,
+                'ds-4': 3, 'ds-5': 4, 'ds-6': 5
+            };
+
+            if (legacyIdToIndex.hasOwnProperty(newModuleId)) {
+                const idx = legacyIdToIndex[newModuleId];
+                if (dynamicModules[idx]) {
+                    newModuleId = dynamicModules[idx].id;
+                }
+            }
+
+            // Only update if it exists in dynamic modules and actually changed
+            if (newModuleId !== activeModuleId && dynamicModules.find(m => m.id === newModuleId)) {
+                setActiveModuleId(newModuleId);
+            }
+        }
+    }, [searchParams, dynamicModules]);
 
     // Transform Data based on View Mode
     const graphData = useMemo(() => {
+        // Primary then Secondary Colors exactly as requested
+        const colorPalette = [
+            '#ef4444', // Red (Primary)
+            '#3b82f6', // Blue (Primary)
+            '#eab308', // Yellow (Primary)
+            '#f97316', // Orange (Secondary)
+            '#a855f7', // Purple (Secondary)
+            '#14b8a6', // Teal (Secondary)
+            '#ec4899', // Pink
+            '#06b6d4', // Cyan
+            '#8b5cf6', // Violet
+            '#10b981', // Emerald
+        ];
+
         if (viewMode === 'galaxy') {
             // --- NEW CONNECTED VIEW (ALL MODULES) ---
-            const nodes = dsModules.map(m => ({
+            const nodes = dynamicModules.map((m, index) => ({
                 id: m.id,
                 name: m.title,
-                val: 10,
+                val: 25,
                 group: 'main',
-                color: completedNodeIds.includes(m.id) ? '#22c55e' : m.color,
+                color: completedNodeIds.includes(m.id) ? '#22c55e' : colorPalette[index % colorPalette.length],
                 isCompleted: completedNodeIds.includes(m.id),
                 desc: m.longDescription,
                 ...m
@@ -74,44 +161,66 @@ export default function Expand() {
             // Let's just dump everything like before but cleaner.
             const links = [];
 
+            const prereqNameMap = new Map(); // Keep track of shared prerequisites by name
+
             // Add nodes for "concepts" (prerequisites) to create a web
-            dsModules.forEach(m => {
+            dynamicModules.forEach(m => {
                 if (m.prerequisites) {
                     m.prerequisites.forEach(p => {
-                        // Check if prereq title is "Linked Lists" -> Link to main module 03
-                        if (p.title === "Linked Lists") {
-                            links.push({ source: 'ds-linked', target: m.id });
-                        }
-                        // Else: Check if p.id is already a main module?
-                        else if (!nodes.find(n => n.id === p.id)) {
-                            nodes.push({
-                                id: p.id,
-                                name: p.title,
-                                val: 3,
-                                type: 'concept',
-                                group: 'prereq',
-                                isCompleted: completedNodeIds.includes(p.id),
-                                desc: p.description,
-                                detail: p.detail,
-                                why: p.why,
-                                references: p.references,
-                                color: completedNodeIds.includes(p.id)
-                                    ? '#22c55e'
-                                    : (theme === 'dark' ? '#ffffff' : '#666666')
-                            });
-                            links.push({ source: p.id, target: m.id });
+                        // Normalize title to catch identical concepts with different AI IDs
+                        const normalizedTitle = p.title.toLowerCase().trim();
+                        let targetPrereqId = p.id;
+
+                        // Deduplicate logic: if this exact concept name already exists, reuse its ID!
+                        if (prereqNameMap.has(normalizedTitle)) {
+                            targetPrereqId = prereqNameMap.get(normalizedTitle);
                         } else {
-                            // Fallback logic if needed
-                            links.push({ source: p.id, target: m.id });
+                            // New concept: save its ID and push to graph
+                            prereqNameMap.set(normalizedTitle, p.id);
+                            if (!nodes.find(n => n.id === p.id)) {
+                                nodes.push({
+                                    id: p.id,
+                                    name: p.title,
+                                    val: 10,
+                                    type: 'concept',
+                                    group: 'prereq',
+                                    isCompleted: completedNodeIds.includes(p.id),
+                                    desc: p.description,
+                                    detail: p.detail,
+                                    why: p.why,
+                                    references: p.references,
+                                    color: completedNodeIds.includes(p.id)
+                                        ? '#22c55e'
+                                        : (theme === 'dark' ? '#ffffff' : '#666666')
+                                });
+                            }
                         }
+                        
+                        // Create link from shared prereq -> main module
+                        links.push({ source: targetPrereqId, target: m.id });
                     });
                 }
             });
+
+            // ADD BACKBONE LINKS: Link main modules sequentially to form a massive, beautiful arc
+            for (let i = 0; i < dynamicModules.length - 1; i++) {
+                links.push({
+                    source: dynamicModules[i].id,
+                    target: dynamicModules[i + 1].id,
+                    isBackbone: true,
+                    backboneIndex: i,
+                    totalBackboneLinks: dynamicModules.length - 1
+                });
+            }
+
             return { nodes, links };
         } else {
             // --- FOCUSED VIEW (ORIGINAL HTML LOGIC) ---
-            const module = dsModules.find(m => m.id === activeModuleId);
+            const moduleIndex = dynamicModules.findIndex(m => m.id === activeModuleId);
+            const module = dynamicModules[moduleIndex];
             if (!module) return { nodes: [], links: [] };
+
+            const modColor = completedNodeIds.includes(module.id) ? '#22c55e' : colorPalette[moduleIndex % colorPalette.length];
 
             const nodes = [
                 {
@@ -119,8 +228,8 @@ export default function Expand() {
                     name: module.title,
                     desc: module.longDescription,
                     group: 'main',
-                    color: module.color,
-                    val: 10
+                    color: modColor,
+                    val: 25
                 }
             ];
 
@@ -133,7 +242,7 @@ export default function Expand() {
                         desc: p.description,
                         group: 'prereq',
                         color: theme === 'dark' ? '#ffffff' : '#666666',
-                        val: 3
+                        val: 10
                     });
                     links.push({ source: module.id, target: p.id });
                 });
@@ -143,15 +252,35 @@ export default function Expand() {
         }
     }, [viewMode, activeModuleId, theme, completedNodeIds]);
 
-    // Center graph on data change
+    // Center and Spread graph on data change
     useEffect(() => {
-        if (fgRef.current) {
-            setTimeout(() => fgRef.current.zoomToFit(600, 50), 200);
-        }
+        // Wait for the force graph engine to ingest the new graphData before we tweak its physics
+        setTimeout(() => {
+            try {
+                if (fgRef.current) {
+                    // Safely check if forces actually exist before tuning them
+                    const chargeForce = fgRef.current.d3Force('charge');
+                    if (chargeForce) chargeForce.strength(-400); 
+
+                    const linkForce = fgRef.current.d3Force('link');
+                    if (linkForce) linkForce.distance(link => link.isBackbone ? 250 : 120);
+
+                    // WAKE UP THE ENGINE safely
+                    fgRef.current.d3ReheatSimulation();
+
+                    setTimeout(() => {
+                        if (fgRef.current) fgRef.current.zoomToFit(1000, 100);
+                    }, 1000);
+                }
+            } catch (err) {
+                console.warn("Minor physics tuning skipped due to layout timing:", err);
+            }
+        }, 300);
+
         setSelectedNode(null);
         // If focused mode, auto-select main module?
         if (viewMode === 'focused') {
-            const m = dsModules.find(x => x.id === activeModuleId);
+            const m = dynamicModules.find(x => x.id === activeModuleId);
             if (m) {
                 // We can select it but maybe user just wants to see structure first
             }
@@ -224,7 +353,7 @@ export default function Expand() {
             {/* Custom Header similar to original */}
             <header className="h-32 w-full flex items-center justify-between px-12 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-20 transition-all duration-300">
                 <div className="flex items-center gap-4">
-                    <button onClick={() => navigate('/dashboard')} className="px-4 py-1.5 rounded-full border border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white transition-all text-sm flex items-center gap-2">
+                    <button onClick={() => navigate(-1)} className="px-4 py-1.5 rounded-full border border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white transition-all text-sm flex items-center gap-2">
                         <ArrowLeft className="w-4 h-4" /> Back
                     </button>
                     <div>
@@ -235,6 +364,12 @@ export default function Expand() {
                 </div>
 
                 <div className="flex items-center gap-3">
+                    <button
+                        onClick={toggleTheme}
+                        className="flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700"
+                    >
+                        {theme === 'dark' ? '☀ Light' : '☾ Dark'}
+                    </button>
                     <button
                         onClick={() => setViewMode(prev => prev === 'focused' ? 'galaxy' : 'focused')}
                         className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${viewMode === 'galaxy'
@@ -260,7 +395,7 @@ export default function Expand() {
             {/* Navigation Bar (Original Style) - Only visible in Focused Mode */}
             {viewMode === 'focused' && (
                 <nav className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 backdrop-blur list-none scrollbar-hide z-10">
-                    {dsModules.map(m => (
+                    {dynamicModules.map(m => (
                         <button
                             key={m.id}
                             onClick={() => setActiveModuleId(m.id)}
@@ -283,7 +418,8 @@ export default function Expand() {
 
                     // --- NODE RENDERING ---
                     nodeCanvasObject={(node, ctx, globalScale) => {
-                        const label = node.name;
+                        const safeVal = node.val || 5; // FAILSAFE against phantom nodes
+                        const label = node.name || "Concept";
                         const fontSize = (node.group === "main" ? 14 : 12) / globalScale;
                         const isSelected = selectedNode && node.id === selectedNode.id;
                         const isHighlighted = highlightedNodeIds.includes(node.id);
@@ -292,7 +428,7 @@ export default function Expand() {
                         // 1. Draw Outer Glow (Halo)
                         if (node.group === "main" || isSelected || isHighlighted) {
                             ctx.beginPath();
-                            ctx.arc(node.x, node.y, node.val * (isSelected ? 1.5 : (isHighlighted ? 1.8 : 1.2)), 0, 2 * Math.PI, false);
+                            ctx.arc(node.x, node.y, safeVal * (isSelected ? 1.5 : (isHighlighted ? 1.8 : 1.2)), 0, 2 * Math.PI, false);
 
                             let haloColor = isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.1)";
                             if (isSelected) haloColor = "rgba(255, 215, 0, 0.3)";
@@ -304,54 +440,130 @@ export default function Expand() {
 
                         // 2. Draw Node Circle
                         ctx.beginPath();
-                        ctx.arc(node.x, node.y, node.val, 0, 2 * Math.PI, false);
+                        ctx.arc(node.x, node.y, safeVal, 0, 2 * Math.PI, false);
 
                         let nodeColor = node.color;
                         if (!nodeColor || node.group !== 'main') {
                             nodeColor = isLight ? "#666666" : "#ffffff";
                         }
-                        if (isHighlighted) nodeColor = "#ef4444"; // Red for weak nodes
+                        if (isHighlighted) nodeColor = "#ff1111ff"; // Red for weak nodes
                         if (isSelected) nodeColor = "#ffd700";
 
                         ctx.fillStyle = nodeColor;
-                        ctx.shadowBlur = (isSelected || isHighlighted) ? 30 : 15;
-                        ctx.shadowColor = (isSelected || isHighlighted) ? nodeColor : nodeColor;
+                        if (isSelected || isHighlighted) {
+                            ctx.shadowBlur = 30;
+                            ctx.shadowColor = nodeColor;
+                        } else {
+                            ctx.shadowBlur = 0;
+                        }
                         ctx.fill();
                         ctx.shadowBlur = 0; // Reset
 
-                        // 3. Draw Text Label
-                        ctx.font = `${node.group === "main" ? "bold" : ""} ${fontSize}px Sans-Serif`;
-                        ctx.textAlign = "center";
-                        ctx.textBaseline = "middle";
-                        ctx.fillStyle = isLight ? "#1a1a1a" : "#ffffff";
+                        // 3. Draw Text Label conditionally to prevent clutter
+                        const showText = node.group === "main" || isSelected || isHighlighted || globalScale > 1.2;
 
-                        if (isHighlighted) {
-                            ctx.fillStyle = "#ef4444"; // Red text for weak nodes
-                            ctx.font = `bold ${fontSize * 1.2}px Sans-Serif`; // Larger text
+                        if (showText) {
+                            ctx.font = `${node.group === "main" ? "bold" : ""} ${fontSize}px Sans-Serif`;
+                            ctx.textAlign = "center";
+                            ctx.textBaseline = "middle";
+                            ctx.fillStyle = isLight ? "#1a1a1a" : "#ffffff";
+
+                            if (isHighlighted) {
+                                ctx.fillStyle = "#ef4444"; // Red text for weak nodes
+                                ctx.font = `bold ${fontSize * 1.2}px Sans-Serif`; // Larger text
+                            } else if (node.group !== "main") {
+                                // Slightly dim text for concepts so they don't overpower main modules
+                                ctx.fillStyle = isLight ? "#666666" : "#a3a3a3";
+                            }
+
+                            ctx.fillText(label, node.x, node.y + safeVal + (12 / globalScale));
                         }
-
-                        ctx.fillText(label, node.x, node.y + node.val + 8);
                     }}
 
                     nodePointerAreaPaint={(node, color, ctx) => {
+                        const safeVal = node.val || 5;
                         ctx.fillStyle = color;
                         ctx.beginPath();
-                        ctx.arc(node.x, node.y, node.val + 5, 0, 2 * Math.PI, false);
+                        ctx.arc(node.x, node.y, safeVal + 5, 0, 2 * Math.PI, false);
                         ctx.fill();
                     }}
 
                     // --- LINK RENDERING ---
+                    linkCanvasObjectMode={link => link.isBackbone ? 'replace' : undefined}
+                    linkCanvasObject={(link, ctx) => {
+                        const start = link.source;
+                        const end = link.target;
+                        
+                        if (typeof start.x !== 'number' || typeof start.y !== 'number' ||
+                            typeof end.x !== 'number' || typeof end.y !== 'number') return;
+                            
+                        // Generate Gradient from Start Node Color to End Node Color
+                        const grad = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+                        grad.addColorStop(0, start.color || '#3b82f6');
+                        grad.addColorStop(1, end.color || '#a855f7');
+                        
+                        ctx.strokeStyle = grad;
+                        ctx.lineWidth = 5; 
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(start.x, start.y);
+                        ctx.lineTo(end.x, end.y);
+                        ctx.stroke();
+
+                        // --- CUSTOM GLOBAL BACKBONE PARTICLE ---
+                        if (link.isBackbone && typeof link.backboneIndex === 'number' && link.totalBackboneLinks > 0) {
+                            // Cycle duration for the entire path from Mod 1 to the end
+                            const CYCLE_DURATION = 8000; // 8 seconds total
+                            const now = Date.now();
+                            const progressTotal = (now % CYCLE_DURATION) / CYCLE_DURATION; // 0.0 to 1.0 progress total
+                            
+                            // Which link is currently active?
+                            const activeLinkIndex = Math.floor(progressTotal * link.totalBackboneLinks);
+                            
+                            // If this link is the currently active one, draw the particle on it!
+                            if (link.backboneIndex === activeLinkIndex) {
+                                // Calculate particle progress solely within THIS link segment (0.0 to 1.0)
+                                const linkProgress = (progressTotal * link.totalBackboneLinks) - activeLinkIndex;
+                                
+                                // physical math mapping for the dot position
+                                const px = start.x + (end.x - start.x) * linkProgress;
+                                const py = start.y + (end.y - start.y) * linkProgress;
+                                
+                                // Draw particle seamlessly
+                                ctx.beginPath();
+                                ctx.arc(px, py, 12, 0, 2 * Math.PI, false);
+                                // Filling with `grad` assigns it the EXACT linear gradient color exactly where it's currently at!
+                                ctx.fillStyle = grad; 
+                                ctx.shadowBlur = 10;
+                                ctx.shadowColor = "#ffffff"; // intense white glow so it pops against the solid gradient background line
+                                ctx.fill();
+                                ctx.shadowBlur = 0;
+                                
+                                // Add a solid white core to make the particle look like pure energy
+                                ctx.beginPath();
+                                ctx.arc(px, py, 6, 0, 2 * Math.PI, false);
+                                ctx.fillStyle = "#ffffff";
+                                ctx.fill();
+                            }
+                        }
+                    }}
                     linkColor={link => {
                         if (selectedNode && (link.source.id === selectedNode.id || link.target.id === selectedNode.id)) {
                             // Use the color of the connected node
                             return selectedNode.color || "#ff0055";
                         }
+                        if (link.isBackbone) {
+                            return theme === 'light' ? "rgba(0, 102, 204, 0.4)" : "rgba(137, 207, 240, 0.4)";
+                        }
                         return theme === 'light' ? "rgba(0, 102, 204, 0.2)" : "rgba(137, 207, 240, 0.2)";
                     }}
-                    linkWidth={link => (selectedNode && (link.source.id === selectedNode.id || link.target.id === selectedNode.id)) ? 3 : 2}
-                    linkDirectionalParticles={3}
-                    linkDirectionalParticleWidth={3}
-                    linkDirectionalParticleColor={() => theme === 'light' ? "#0066cc" : "#89cff0"}
+                    linkWidth={link => {
+                        return (selectedNode && (link.source.id === selectedNode.id || link.target.id === selectedNode.id)) ? 3 : 2;
+                    }}
+                    linkLineDash={() => []} // Explicitly force solid lines
+                    linkDirectionalParticles={link => (link.isBackbone ? 0 : 3)}
+                    linkDirectionalParticleWidth={4}
+                    linkDirectionalParticleColor={link => link.source?.color || link.target?.color || (theme === 'light' ? "#ffffff" : "#ffffff")}
 
                     onNodeClick={handleNodeClick}
                     onBackgroundClick={handleBackgroundClick}
