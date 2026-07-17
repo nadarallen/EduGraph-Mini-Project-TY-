@@ -91,7 +91,7 @@ def predict_performance(req: InferenceRequest):
         num_node_features=num_node_features, hidden_channels=16, num_classes=1
     )
 
-    # In a real scenario, you would load pre-trained weights here
+    # In a real scenario, load pre-trained weights here
     # model.load_state_dict(torch.load("model_weights.pth"))
 
     # 2. Run BNN Inference (MC Dropout)
@@ -124,4 +124,4 @@ def predict_performance(req: InferenceRequest):
 
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=8001, reload=True)

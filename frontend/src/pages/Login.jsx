@@ -29,28 +29,12 @@ export default function Login() {
     setError("");
     setLoading(true);
 
-    const email = e.target.username.value;
+    let email = e.target.username.value.trim();
     const password = e.target.password.value;
 
-    // HARDCODED MOCK LOGIN BYPASS
-    if (email === "user1@gmail.com" && password === "1234") {
-      console.log("Mock Login Successful");
-      const mockUser = {
-        name: "User1",
-        email: "user1@gmail.com",
-        role: userRole,
-      };
-      
-      login(mockUser);
-      localStorage.setItem("userRole", mockUser.role);
-
-      if (mockUser.role === 'faculty') {
-        navigate("/faculty/dashboard");
-      } else {
-        navigate("/dashboard");
-      }
-      setLoading(false);
-      return;
+    // Support Graph ID login by appending dummy domain if no '@' exists
+    if (!email.includes('@')) {
+      email = email.toUpperCase() + "@graphedu.local";
     }
 
     try {
@@ -63,11 +47,30 @@ export default function Login() {
         headers: { Authorization: `Bearer ${idToken}` }
       });
 
-      login(res.data.user);
-      localStorage.setItem("userRole", res.data.user.role);
+      const actualRole = res.data.user.role;
 
-      if (res.data.user.role === 'faculty') {
+      // 3. Validate: selected role must match the user's actual role
+      if (actualRole !== userRole) {
+        await auth.signOut();
+        setError(
+          actualRole === 'student'
+            ? "This is a Student account. Please select the Student tab to log in."
+            : actualRole === 'faculty'
+            ? "This is a Faculty account. Please select the Faculty tab to log in."
+            : actualRole === 'admin'
+            ? "This is an Admin account. Please select the Admin tab to log in."
+            : `This account has the role "${actualRole}". Please select the correct tab.`
+        );
+        return;
+      }
+
+      login(res.data.user);
+      localStorage.setItem("userRole", actualRole);
+
+      if (actualRole === 'faculty') {
         navigate("/faculty/dashboard");
+      } else if (actualRole === 'admin') {
+        navigate("/admin");
       } else {
         navigate("/dashboard");
       }
@@ -97,11 +100,30 @@ export default function Login() {
       });
 
       if (res.data.user) {
-        login(res.data.user);
-        localStorage.setItem("userRole", res.data.user.role);
+        const actualRole = res.data.user.role;
 
-        if (res.data.user.role === 'faculty') {
+        // Validate: selected role must match actual role
+        if (actualRole !== userRole) {
+          await auth.signOut();
+          setError(
+            actualRole === 'student'
+              ? "This Google account is registered as a Student. Please select the Student tab."
+              : actualRole === 'faculty'
+              ? "This Google account is registered as Faculty. Please select the Faculty tab."
+              : actualRole === 'admin'
+              ? "This Google account is registered as Admin. Please select the Admin tab."
+              : `This account has the role "${actualRole}". Please select the correct tab.`
+          );
+          return;
+        }
+
+        login(res.data.user);
+        localStorage.setItem("userRole", actualRole);
+
+        if (actualRole === 'faculty') {
           navigate("/faculty/dashboard");
+        } else if (actualRole === 'admin') {
+          navigate("/admin");
         } else {
           navigate("/dashboard");
         }
@@ -114,7 +136,8 @@ export default function Login() {
         setPendingGoogleUser(auth.currentUser);
         setShowRoleModal(true);
       } else {
-        setError(err.response?.data?.msg || "Google Sign-In failed. Please try again.");
+        const fallbackMsg = err.message || "Google Sign-In failed. Please try again.";
+        setError(err.response?.data?.msg || fallbackMsg);
       }
     } finally {
       setGoogleLoading(false);
@@ -186,7 +209,7 @@ export default function Login() {
               <BrainCircuit className="w-8 h-8 text-blue-600 dark:text-blue-400" />
             </div>
             <h1 className="text-3xl font-bold mb-2 tracking-tight">
-              {userRole === 'faculty' ? 'Faculty Portal' : 'Student Portal'}
+              {userRole === 'faculty' ? 'Faculty Portal' : userRole === 'admin' ? 'Admin Portal' : 'Student Portal'}
             </h1>
             <p className="text-slate-500 dark:text-slate-400 text-sm">
               Enter the Knowledge Graph
@@ -203,36 +226,43 @@ export default function Login() {
           </motion.div>
 
           {/* Role Selection */}
-          <motion.div variants={itemVariants} className="flex gap-3 mb-6 relative bg-slate-100 dark:bg-slate-800/50 p-1 rounded-xl">
+          <motion.div variants={itemVariants} className="flex gap-0 mb-6 relative bg-slate-100 dark:bg-slate-800/50 p-1 rounded-xl">
             <motion.div
               className="absolute top-1 bottom-1 rounded-lg bg-blue-600 shadow-lg shadow-blue-500/20"
               initial={false}
               animate={{
-                width: 'calc(50% - 4px)',
-                left: userRole === 'student' ? '4px' : 'calc(50%)',
+                width: 'calc(33.333% - 3px)',
+                left: userRole === 'student' ? '4px' : userRole === 'faculty' ? 'calc(33.333% + 0px)' : 'calc(66.666% - 2px)',
               }}
               transition={{ type: "spring", stiffness: 300, damping: 30 }}
             />
             <button
               type="button"
               onClick={() => setUserRole('student')}
-              className={`flex-1 py-2.5 px-4 rounded-lg font-semibold relative z-10 transition-colors duration-300 ${userRole === 'student' ? 'text-white' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
+              className={`flex-1 py-2.5 px-3 rounded-lg font-semibold relative z-10 transition-colors duration-300 text-sm ${userRole === 'student' ? 'text-white' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
             >
-              Student
+              🎓 Student
             </button>
             <button
               type="button"
               onClick={() => setUserRole('faculty')}
-              className={`flex-1 py-2.5 px-4 rounded-lg font-semibold relative z-10 transition-colors duration-300 ${userRole === 'faculty' ? 'text-white' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
+              className={`flex-1 py-2.5 px-3 rounded-lg font-semibold relative z-10 transition-colors duration-300 text-sm ${userRole === 'faculty' ? 'text-white' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
             >
-              Faculty
+              👨‍🏫 Faculty
+            </button>
+            <button
+              type="button"
+              onClick={() => setUserRole('admin')}
+              className={`flex-1 py-2.5 px-3 rounded-lg font-semibold relative z-10 transition-colors duration-300 text-sm ${userRole === 'admin' ? 'text-white' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
+            >
+              🛡️ Admin
             </button>
           </motion.div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <motion.div variants={itemVariants} className="input-group">
               <input type="text" id="username" className="input-field" placeholder=" " required />
-              <label htmlFor="username" className="input-label">Graph ID / Email</label>
+              <label htmlFor="username" className="input-label">Graph ID</label>
             </motion.div>
 
             <motion.div variants={itemVariants} className="input-group">

@@ -8,20 +8,25 @@ const uri = process.env.NEO4J_URI || 'neo4j://localhost:7687';
 const user = process.env.NEO4J_USER || 'neo4j';
 const password = process.env.NEO4J_PASSWORD || 'hrutu2005';
 
-export const seedGraphWithAI = async (generatedModules) => {
+export const seedGraphWithAI = async (subjectId, generatedModules) => {
     const driver = neo4j.driver(uri, neo4j.auth.basic(user, password));
     const session = driver.session({ database: "neo4j" });
 
     try {
-        console.log('Cleaning existing Dynamic Graph data...');
-        // Clear old graph to ensure fresh AI syllabus graph
-        await session.run('MATCH (n) DETACH DELETE n');
+        if (!subjectId) throw new Error("subjectId is required for isolation");
+
+        console.log(`Cleaning existing Dynamic Graph data for subject: ${subjectId}...`);
+        // CLEAR ONLY nodes belonging to this subject
+        await session.run(
+            'MATCH (n:Topic {subjectId: $subjectId}) DETACH DELETE n',
+            { subjectId }
+        );
 
         console.log('Seeding dynamically generated topics and relationships...');
         for (const module of generatedModules) {
             // Create Main Module Node
             await session.run(
-                `MERGE (t:Topic {topicId: $id}) 
+                `MERGE (t:Topic {topicId: $id, subjectId: $subjectId}) 
                  SET t.name = $title, 
                      t.type = "module", 
                      t.longDescription = $longDescription, 
@@ -30,6 +35,7 @@ export const seedGraphWithAI = async (generatedModules) => {
                      t.color = $color`,
                 { 
                   id: module.id || `mod-${Date.now()}`, 
+                  subjectId,
                   title: module.title || module.name || "Untitled Module",
                   longDescription: module.longDescription || "",
                   detail: module.detail || "",
@@ -42,29 +48,32 @@ export const seedGraphWithAI = async (generatedModules) => {
                 for (const pre of module.prerequisites) {
                     // Create Prerequisite Node
                     await session.run(
-                        `MERGE (p:Topic {topicId: $id}) 
+                        `MERGE (p:Topic {topicId: $id, subjectId: $subjectId}) 
                          SET p.name = $title, 
                              p.type = "prerequisite", 
                              p.description = $desc,
                              p.detail = $detail,
-                             p.why = $why`,
+                             p.why = $why,
+                             p.reason = $reason`,
                         { 
                           id: pre.id || `pre-${Date.now()}-${Math.random()}`, 
+                          subjectId,
                           title: pre.title || pre.name || "Untitled Prerequisite", 
                           desc: pre.description || "",
                           detail: pre.detail || "",
-                          why: pre.why || ""
+                          why: pre.why || "",
+                          reason: pre.reason || pre.why || ""
                         }
                     );
 
                     // Create Relationship: Prerequisite -> Module
                     await session.run(
                         `
-                        MATCH (p:Topic {topicId: $preId})
-                        MATCH (t:Topic {topicId: $moduleId})
+                        MATCH (p:Topic {topicId: $preId, subjectId: $subjectId})
+                        MATCH (t:Topic {topicId: $moduleId, subjectId: $subjectId})
                         MERGE (p)-[:PRECEDES]->(t)
                         `,
-                        { preId: pre.id, moduleId: module.id }
+                        { preId: pre.id, moduleId: module.id, subjectId }
                     );
                 }
             }
@@ -81,17 +90,22 @@ export const seedGraphWithAI = async (generatedModules) => {
     }
 };
 
-export const fetchGraphFromNeo4j = async () => {
+export const fetchGraphFromNeo4j = async (subjectId) => {
     const driver = neo4j.driver(uri, neo4j.auth.basic(user, password));
     const session = driver.session({ database: "neo4j" });
 
     try {
-        const result = await session.run(`
-            MATCH (m:Topic {type: 'module'})
-            OPTIONAL MATCH (p:Topic {type: 'prerequisite'})-[:PRECEDES]->(m)
-            RETURN m, collect(p) as prerequisites
-            ORDER BY m.name ASC
-        `);
+        const query = subjectId 
+            ? `MATCH (m:Topic {type: 'module', subjectId: $subjectId})
+               OPTIONAL MATCH (p:Topic {type: 'prerequisite', subjectId: $subjectId})-[:PRECEDES]->(m)
+               RETURN m, collect(p) as prerequisites
+               ORDER BY m.name ASC`
+            : `MATCH (m:Topic {type: 'module'})
+               OPTIONAL MATCH (p:Topic {type: 'prerequisite'})-[:PRECEDES]->(m)
+               RETURN m, collect(p) as prerequisites
+               ORDER BY m.name ASC`;
+
+        const result = await session.run(query, { subjectId });
 
         const modules = result.records.map(record => {
             const mNode = record.get('m').properties;
@@ -109,7 +123,8 @@ export const fetchGraphFromNeo4j = async () => {
                     title: p.name,
                     description: p.description,
                     detail: p.detail,
-                    why: p.why
+                    why: p.why,
+                    reason: p.reason || p.why
                 }))
             };
         });

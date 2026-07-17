@@ -1,0 +1,37 @@
+{
+  "type": "student_report",
+  "timestamp": "2026-04-17T14:30:00Z",
+  "student": {
+    "email": "john.doe@example.com",
+    "name": "John Doe",
+    "id": "507f1f77bcf86cd799439011"
+  },
+  "test": {
+    "name": "Data Structures - Arrays Quiz",
+    "type": "MCQ",
+    "id": "507f1f77bcf86cd799439012"
+  },
+  "performance": {
+    "score": 7,
+    "totalQuestions": 10,
+    "percentage": 70,
+    "correctCount": 7,
+    "incorrectCount": 3,
+    "isAtRisk": false
+  },
+  "topicBreakdown": [
+    {
+      "topic": "Array Basics",
+      "correct": 3,
+      "total": 4,
+      "percentage": 75
+    },
+    {
+      "topic": "Sorting Algorithms",
+      "correct": 4,
+      "total": 6,
+      "percentage": 67
+    }
+  ],
+  "submittedAt": "2026-04-17T14:29:45Z"
+}

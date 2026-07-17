@@ -6,7 +6,7 @@ const services = [
   { name: 'MongoDB', port: 27017, command: 'mongod', args: [], cwd: process.cwd(), color: '\x1b[32m', optional: true },
   { name: 'Neo4j', port: 7687, command: 'neo4j', args: ['start'], cwd: process.cwd(), color: '\x1b[34m', optional: true },
   { name: 'Ollama', port: 11434, command: 'ollama', args: ['serve'], cwd: process.cwd(), color: '\x1b[36m' },
-  { name: 'FastAPI (ML)', port: 8000, command: 'cd ml_backend && . venv/bin/activate && uvicorn main:app --host 0.0.0.0 --port 8000 --reload', args: [], cwd: process.cwd(), color: '\x1b[35m' },
+  { name: 'FastAPI (ML)', port: 8001, command: 'cd ml_backend && . venv/bin/activate && uvicorn main:app --host 0.0.0.0 --port 8001 --reload', args: [], cwd: process.cwd(), color: '\x1b[35m' },
   { name: 'Node.js API', port: 5001, command: 'npm', args: ['run', 'dev'], cwd: `${process.cwd()}/backend`, color: '\x1b[33m' },
   { name: 'React UI', port: 5173, command: 'npm', args: ['run', 'dev'], cwd: `${process.cwd()}/frontend`, color: '\x1b[35m' }
 ];

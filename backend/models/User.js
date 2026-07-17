@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: false }, // Optional — Google users won't have one
     subject: { type: String },
     role: { type: String, required: [true, "Role is required"] },
+    graphId: { type: String, unique: true, sparse: true },
     firebaseUid: { type: String, unique: true, sparse: true }, // Links to Firebase Auth
     authProvider: {
       type: String,

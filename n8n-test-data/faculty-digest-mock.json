@@ -1,0 +1,63 @@
+{
+  "type": "faculty_digest",
+  "timestamp": "2026-04-17T20:00:00Z",
+  "faculty": {
+    "email": "dr.smith@example.com",
+    "name": "Dr. Smith",
+    "id": "507f1f77bcf86cd799439013"
+  },
+  "summary": {
+    "totalAtRisk": 5,
+    "dateRange": {
+      "start": "2026-04-16T20:00:00Z",
+      "end": "2026-04-17T20:00:00Z"
+    }
+  },
+  "atRiskStudents": [
+    {
+      "studentName": "Bob Wilson",
+      "studentEmail": "bob.wilson@example.com",
+      "testName": "Data Structures - Arrays",
+      "score": 3,
+      "totalQuestions": 10,
+      "percentage": 30,
+      "submittedAt": "2026-04-17T10:15:00Z"
+    },
+    {
+      "studentName": "Alice Johnson",
+      "studentEmail": "alice.johnson@example.com",
+      "testName": "Algorithms - Sorting",
+      "score": 4,
+      "totalQuestions": 10,
+      "percentage": 40,
+      "submittedAt": "2026-04-17T15:45:00Z"
+    },
+    {
+      "studentName": "Charlie Brown",
+      "studentEmail": "charlie.brown@example.com",
+      "testName": "Data Structures - Linked Lists",
+      "score": 5,
+      "totalQuestions": 10,
+      "percentage": 50,
+      "submittedAt": "2026-04-17T12:30:00Z"
+    },
+    {
+      "studentName": "Diana Prince",
+      "studentEmail": "diana.prince@example.com",
+      "testName": "Algorithms - Searching",
+      "score": 5,
+      "totalQuestions": 10,
+      "percentage": 50,
+      "submittedAt": "2026-04-17T14:20:00Z"
+    },
+    {
+      "studentName": "Ethan Hunt",
+      "studentEmail": "ethan.hunt@example.com",
+      "testName": "Data Structures - Stacks",
+      "score": 5,
+      "totalQuestions": 10,
+      "percentage": 50,
+      "submittedAt": "2026-04-17T16:45:00Z"
+    }
+  ]
+}

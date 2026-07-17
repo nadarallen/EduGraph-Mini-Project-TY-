@@ -1,0 +1,43 @@
+{
+  "type": "student_report",
+  "timestamp": "2026-04-17T16:20:00Z",
+  "student": {
+    "email": "emma.wilson@example.com",
+    "name": "Emma Wilson",
+    "id": "507f1f77bcf86cd799439033"
+  },
+  "test": {
+    "name": "Data Structures - Trees Final",
+    "type": "MCQ",
+    "id": "507f1f77bcf86cd799439034"
+  },
+  "performance": {
+    "score": 9,
+    "totalQuestions": 10,
+    "percentage": 90,
+    "correctCount": 9,
+    "incorrectCount": 1,
+    "isAtRisk": false
+  },
+  "topicBreakdown": [
+    {
+      "topic": "Binary Search Trees",
+      "correct": 4,
+      "total": 4,
+      "percentage": 100
+    },
+    {
+      "topic": "AVL Trees",
+      "correct": 3,
+      "total": 3,
+      "percentage": 100
+    },
+    {
+      "topic": "Tree Traversals",
+      "correct": 2,
+      "total": 3,
+      "percentage": 67
+    }
+  ],
+  "submittedAt": "2026-04-17T16:19:15Z"
+}

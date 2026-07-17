@@ -200,7 +200,7 @@ Return ONLY the JSON array.`;
  * Service to generate a personalized study plan from Ollama
  */
 export const generateStudyPlan = async (subject, chapter, averageScore, currentBTL) => {
-  const FASTAPI_RAG_URL = "http://localhost:8000/generate-remedial-content";
+  const FASTAPI_RAG_URL = "http://localhost:8001/generate-remedial-content";
 
   try {
     const response = await fetch(FASTAPI_RAG_URL, {

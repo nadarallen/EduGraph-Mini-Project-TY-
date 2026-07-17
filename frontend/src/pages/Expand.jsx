@@ -5,6 +5,7 @@ import { dsModules } from '../data/modules';
 import Navbar from '../components/layout/Navbar';
 import { ArrowLeft, BookOpen, AlertCircle, Share2, Globe } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import ModuleSelector from '../components/visuals/ModuleSelector';
 
 export default function Expand() {
     const { theme, toggleTheme } = useTheme();
@@ -16,10 +17,14 @@ export default function Expand() {
     const [selectedNode, setSelectedNode] = useState(null);
     const [viewMode, setViewMode] = useState('focused'); // 'focused' (original) or 'galaxy' (new)
     const [dynamicModules, setDynamicModules] = useState(dsModules);
+    const [showModuleSelector, setShowModuleSelector] = useState(false);
+    const [loadingModules, setLoadingModules] = useState(false);
+    const [loadingError, setLoadingError] = useState(null);
 
     const [activeModuleId, setActiveModuleId] = useState(searchParams.get('module') || dynamicModules[0]?.id);
 
     useEffect(() => {
+        setLoadingModules(true);
         fetch('http://localhost:5001/api/syllabus/graph-data')
             .then(res => {
                 if (!res.ok) throw new Error("Failed to fetch dynamic graph data");
@@ -32,6 +37,7 @@ export default function Expand() {
                     data.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
                     
                     setDynamicModules(data);
+                    setLoadingError(null);
                     
                     let targetId = searchParams.get('module') || activeModuleId;
                     
@@ -50,9 +56,21 @@ export default function Expand() {
                     } else {
                         setActiveModuleId(targetId);
                     }
+                } else {
+                    setLoadingError("No modules found");
                 }
             })
-            .catch(err => console.error("Could not fetch dynamic modules:", err));
+            .catch(err => {
+                console.error("Could not fetch dynamic modules:", err);
+                setLoadingError(err.message);
+                // Fallback to static modules if available
+                if (dsModules.length > 0) {
+                    setDynamicModules(dsModules);
+                }
+            })
+            .finally(() => {
+                setLoadingModules(false);
+            });
     }, []);
 
     // ✅ Completed Nodes from DB
@@ -130,7 +148,7 @@ export default function Expand() {
     const graphData = useMemo(() => {
         // Primary then Secondary Colors exactly as requested
         const colorPalette = [
-            '#ef4444', // Red (Primary)
+            '#ff0000', // Red (Primary)
             '#3b82f6', // Blue (Primary)
             '#eab308', // Yellow (Primary)
             '#f97316', // Orange (Secondary)
@@ -315,6 +333,26 @@ export default function Expand() {
     // State for generated RAG tutorials
     const [ragContent, setRagContent] = useState({});
 
+    const handleModuleSelection = (moduleId) => {
+        const moduleExists = dynamicModules.find(m => m.id === moduleId);
+        
+        if (!moduleExists) {
+            console.error(`Invalid module ID: ${moduleId}`);
+            // Fallback to first module
+            setActiveModuleId(dynamicModules[0]?.id);
+        } else {
+            setActiveModuleId(moduleId);
+        }
+        
+        setViewMode('focused');
+        setShowModuleSelector(false);
+    };
+
+    const handleCloseModuleSelector = () => {
+        setShowModuleSelector(false);
+        // Remain in Galaxy View
+    };
+
     const handleNodeClick = (node) => {
         setSelectedNode(node);
         const currentZoom = fgRef.current.zoom();
@@ -323,7 +361,7 @@ export default function Expand() {
 
         // Fetch remedial RAG content if it's a weak node and we haven't fetched it yet
         if (highlightedNodeIds.includes(node.id) && !ragContent[node.id]) {
-            fetch('http://localhost:8000/generate-remedial-content', {
+            fetch('http://localhost:8001/generate-remedial-content', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ topic_name: node.name })
@@ -371,7 +409,15 @@ export default function Expand() {
                         {theme === 'dark' ? '☀ Light' : '☾ Dark'}
                     </button>
                     <button
-                        onClick={() => setViewMode(prev => prev === 'focused' ? 'galaxy' : 'focused')}
+                        onClick={() => {
+                            if (viewMode === 'focused') {
+                                // Switching from Focus to Galaxy - direct transition
+                                setViewMode('galaxy');
+                            } else {
+                                // Switching from Galaxy to Focus - show module selector
+                                setShowModuleSelector(true);
+                            }
+                        }}
                         className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${viewMode === 'galaxy'
                             ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/20'
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -415,6 +461,13 @@ export default function Expand() {
                     ref={fgRef}
                     graphData={graphData}
                     backgroundColor="rgba(0,0,0,0)"
+
+                    // Disable interactions when modal is open
+                    onNodeClick={showModuleSelector ? null : handleNodeClick}
+                    onBackgroundClick={showModuleSelector ? null : handleBackgroundClick}
+                    enableNodeDrag={!showModuleSelector}
+                    enableZoomInteraction={!showModuleSelector}
+                    enablePanInteraction={!showModuleSelector}
 
                     // --- NODE RENDERING ---
                     nodeCanvasObject={(node, ctx, globalScale) => {
@@ -469,7 +522,7 @@ export default function Expand() {
                             ctx.fillStyle = isLight ? "#1a1a1a" : "#ffffff";
 
                             if (isHighlighted) {
-                                ctx.fillStyle = "#ef4444"; // Red text for weak nodes
+                                ctx.fillStyle = "#ff0000ff"; // Red text for weak nodes
                                 ctx.font = `bold ${fontSize * 1.2}px Sans-Serif`; // Larger text
                             } else if (node.group !== "main") {
                                 // Slightly dim text for concepts so they don't overpower main modules
@@ -676,6 +729,18 @@ export default function Expand() {
                     &gt; MODE: {viewMode.toUpperCase()} | Drag to pan • Scroll to zoom
                 </div>
             </div>
+
+            {/* Module Selector Modal */}
+            <ModuleSelector
+                isOpen={showModuleSelector}
+                onClose={handleCloseModuleSelector}
+                modules={dynamicModules}
+                completedModuleIds={completedNodeIds}
+                onSelectModule={handleModuleSelection}
+                theme={theme}
+                loading={loadingModules}
+                error={loadingError}
+            />
         </div>
     );
 }

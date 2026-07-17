@@ -1,202 +1,110 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from '../components/layout/Navbar';
 import Sidebar from '../components/layout/Sidebar';
 import Background3D from '../components/background/Background3D';
-import { dsModules as staticModules } from '../data/modules';
-import { Users } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import StudentList from '../components/dashboard/StudentList';
 import QuestionBank from '../components/dashboard/QuestionBank';
 import AddQuestionModal from '../components/dashboard/AddQuestionModal';
 import StudentProgressModal from '../components/dashboard/StudentProgressModal';
-import { API } from '../api';
-import axios from 'axios';
+import SubjectRequestPanel from '../components/dashboard/SubjectRequestPanel';
 import SyllabusUploader from '../components/dashboard/SyllabusUploader';
+import ScheduleTestModal from '../components/dashboard/ScheduleTestModal';
+import { API } from '../api';
 import { questionPool } from '../data/questions';
 import { descriptiveQuestions } from '../data/descriptiveQuestions';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-    Plus, Edit3, Trash2, Code as CodeIcon, FileText, List as ListIcon,
-    ChevronRight, X, Eye, BarChart3, TrendingUp, BookOpen, AlertCircle,
-    CheckCircle2, Clock
+    BarChart3, BookOpen, Users, Network, ClipboardList,
+    Plus, CheckCircle2, ChevronRight, ArrowLeft, Layers, GraduationCap
 } from 'lucide-react';
 
-
+const TYPE_MAP = { mcq: 'MCQ', descriptive: 'Descriptive', coding: 'Coding' };
 
 export default function FacultyDashboard() {
-    const [loading, setLoading] = useState(true);
+    const navigate = useNavigate();
 
-    const [students, setStudents] = useState([]);
+    // ── Layout state ──────────────────────────────────────────────────────────
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [activeSection, setActiveSection] = useState('graph');
+
+    // ── Subject / faculty state ───────────────────────────────────────────────
+    const [approvedSubjects, setApprovedSubjects] = useState([]);
+    const [activeSubject, setActiveSubject] = useState(null); // { _id, name, code }
+    const [dynamicModules, setDynamicModules] = useState([]);
+    const [isGraphLocked, setIsGraphLocked] = useState(false);
+
+    // ── Module / chapter selection ────────────────────────────────────────────
+    const [selectedChapter, setSelectedChapter] = useState('');
+    const [selectedChapterId, setSelectedChapterId] = useState('');
+
+    // ── Student list state ────────────────────────────────────────────────────
+    const [students, setStudents]   = useState([]);
+    const [loading, setLoading]     = useState(true);
     const [fetchError, setFetchError] = useState(null);
 
-    // Question Bank State
-    const [activeTab, setActiveTab] = useState('mcq');
-    const [selectedSubject, setSelectedSubject] = useState('Data Structures');
-    const [selectedChapter, setSelectedChapter] = useState('Intro to DS');
-    const [selectedChapterId, setSelectedChapterId] = useState('ds-intro');
-    const [questions, setQuestions] = useState([]);
+    // ── Question Bank state ───────────────────────────────────────────────────
+    const [activeTab, setActiveTab]         = useState('mcq');
+    const [questions, setQuestions]         = useState([]);
     const [questionsLoading, setQuestionsLoading] = useState(false);
-
-    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [newQuestion, setNewQuestion] = useState({
-        text: '',
-        type: 'mcq',
-        options: ['', '', '', ''],
-        correct: '',
-        minWords: 20
-    });
-
-    // Student Progress Details State
-    const [selectedStudent, setSelectedStudent] = useState(null);
-    const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-
-    // Use students directly since we'll fetch real summaries
-    const displayedStudents = students;
-
+    const [isGeneratingBank, setIsGeneratingBank] = useState(false);
+    const [currentTest, setCurrentTest]     = useState(null);
+    const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
     const [extraQuestions, setExtraQuestions] = useState([]);
 
-    const handleOptionChange = (index, value) => {
-        const updatedOptions = [...newQuestion.options];
-        updatedOptions[index] = value;
-        setNewQuestion({ ...newQuestion, options: updatedOptions });
-    };
+    // ── Add question modal ────────────────────────────────────────────────────
+    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+    const [newQuestion, setNewQuestion] = useState({
+        text: '', type: 'mcq', options: ['', '', '', ''], correct: '', minWords: 20
+    });
 
-    const handleAddQuestion = () => {
-        if (!newQuestion.text) {
-            alert("Please enter question text");
-            return;
-        }
+    // ── Student progress modal ────────────────────────────────────────────────
+    const [selectedStudent, setSelectedStudent] = useState(null);
+    const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+    const [viewingDetails, setViewingDetails] = useState({ submissions: [], detailedProgress: [], loading: false });
 
-        const questionToAdd = {
-            ...newQuestion,
-            id: Date.now()
-        };
+    // ── Reports state ─────────────────────────────────────────────────────────
+    const [completedTests, setCompletedTests] = useState([]);
+    const [testsLoading, setTestsLoading] = useState(false);
 
-        setExtraQuestions([...extraQuestions, questionToAdd]);
-        setIsAddModalOpen(false);
-        setNewQuestion({
-            text: '',
-            type: 'mcq',
-            options: ['', '', '', ''],
-            correct: '',
-            minWords: 20
-        });
-        alert("Question added to bank!");
-    };
-
-    // Combined Lists Logic
-    // map activeTab to backend types
-    const typeMap = {
-        mcq: 'MCQ',
-        descriptive: 'Descriptive',
-        coding: 'Coding'
-    };
-
-    const fetchQuestions = async () => {
-        if (!selectedSubject || !selectedChapter) return;
-        setQuestionsLoading(true);
-
-        // 1. Get Static Questions (Same logic as Quiz.jsx)
-        let staticQuestionsList = [];
-        const mod = staticModules.find(m => m.id === selectedChapterId || m.title.toLowerCase().includes(selectedChapter.toLowerCase()));
-
-        if (mod) {
-            const allowedTopicIds = mod.prerequisites?.map(p => p.id) || [];
-
-            if (activeTab === 'mcq') {
-                staticQuestionsList = questionPool.filter(q => q.type !== 'code' && allowedTopicIds.includes(q.topicId))
-                    .map(q => ({
-                        ...q,
-                        questionText: q.text,
-                        correctAnswer: q.correct,
-                        btlLevel: q.btl_level,
-                        isStatic: true
-                    }));
-            } else if (activeTab === 'coding') {
-                staticQuestionsList = questionPool.filter(q => q.type === 'code' && (allowedTopicIds.includes(q.topicId) || q.id > 1000))
-                    .map(q => ({
-                        ...q,
-                        questionText: q.text,
-                        btlLevel: q.btl_level,
-                        isStatic: true
-                    }));
-            } else if (activeTab === 'descriptive') {
-                staticQuestionsList = descriptiveQuestions.filter(q => {
-                    const matchesSubject = q.category === selectedSubject || !q.category;
-                    const matchesChapter = !q.chapter || q.chapter === selectedChapter;
-                    return matchesSubject && matchesChapter;
-                })
-                    .map(q => ({
-                        ...q,
-                        questionText: q.question,
-                        isStatic: true
-                    }));
-            }
-        }
-
-        // Add extra questions manually added by faculty
-        const manualQuestions = extraQuestions.filter(q => {
-            if (activeTab === 'mcq') return q.type === 'mcq';
-            if (activeTab === 'coding') return q.type === 'coding';
-            if (activeTab === 'descriptive') return q.type === 'descriptive';
-            return false;
-        }).map(q => ({ ...q, questionText: q.text, isManual: true }));
-
+    // ── Fetch modules for active subject ──────────────────────────────────────
+    const fetchSubjectContext = useCallback(async (sid) => {
+        if (!sid) return;
         try {
-            const res = await API.get('/ai/questions', {
-                params: {
-                    subject: selectedSubject,
-                    chapter: selectedChapter,
-                    type: typeMap[activeTab]
+            const res = await API.get(`/syllabus/graph-status/${sid}`);
+            if (res.data.exists) {
+                const modules = res.data.generatedGraphJSON || [];
+                setDynamicModules(modules);
+                setIsGraphLocked(res.data.isLocked);
+                if (modules.length > 0 && !selectedChapterId) {
+                    setSelectedChapterId(modules[0].id);
+                    setSelectedChapter(modules[0].title);
                 }
-            });
-            const dynamicQuestions = res.data.map(q => ({ ...q, isAI: true }));
-
-            // Combine all: Static (from file) + Manual (from session) + AI (from DB)
-            setQuestions([...staticQuestionsList, ...manualQuestions, ...dynamicQuestions]);
+            } else {
+                setDynamicModules([]);
+                setIsGraphLocked(false);
+                setSelectedChapter('');
+                setSelectedChapterId('');
+            }
         } catch (err) {
-            console.error("Error fetching questions:", err);
-            setQuestions([...staticQuestionsList, ...manualQuestions]);
-        } finally {
-            setQuestionsLoading(false);
+            console.error("Error fetching subject context:", err);
         }
-    };
+    }, [selectedChapterId]);
 
     useEffect(() => {
-        fetchQuestions();
-    }, [selectedSubject, selectedChapter, activeTab]);
+        if (activeSubject?._id) fetchSubjectContext(activeSubject._id);
+    }, [activeSubject, fetchSubjectContext]);
 
-    const handleSidebarSelect = ({ subject, chapterId, chapterTitle }) => {
-        if (subject) setSelectedSubject(subject);
-        if (chapterId) setSelectedChapterId(chapterId);
-        if (chapterTitle) setSelectedChapter(chapterTitle);
-    };
-
-    // ✅ FETCH ALL STUDENTS WITH SUMMARY PROGRESS
+    // ── Fetch students ────────────────────────────────────────────────────────
     useEffect(() => {
         const fetchStudents = async () => {
             setLoading(true);
-            setFetchError(null);
             try {
                 const res = await API.get('/faculty/students-summary');
-                if (Array.isArray(res.data)) {
-                    setStudents(res.data);
-                } else {
-                    const basicRes = await API.get('/students');
-                    setStudents(basicRes.data.map(s => ({
-                        id: s._id,
-                        name: s.name || s.fullName,
-                        email: s.email,
-                        progress: 0,
-                        lastScore: 'N/A'
-                    })));
-                }
+                setStudents(Array.isArray(res.data) ? res.data : []);
             } catch (err) {
                 console.error('Error fetching student summaries:', err);
-                setFetchError("Real-time progress fetch failed. Showing basic info.");
-                try {
-                    const basicRes = await API.get('/students');
-                    setStudents(basicRes.data);
-                } catch (e) { }
+                setFetchError("Progress fetch failed.");
             } finally {
                 setLoading(false);
             }
@@ -204,90 +112,384 @@ export default function FacultyDashboard() {
         fetchStudents();
     }, []);
 
-    const [viewingDetails, setViewingDetails] = useState({
-        submissions: [],
-        detailedProgress: [],
-        loading: false
-    });
+    // ── Fetch completed/scheduled tests for reports ───────────────────────────
+    useEffect(() => {
+        if (activeSection !== 'reports' || !activeSubject) return;
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        if (!user.id && !user._id) return;
+        setTestsLoading(true);
+        API.get(`/reports/tests/${user.id || user._id}`)
+            .then(res => {
+                const subjectTests = res.data.filter(t => t.subjectId === activeSubject._id || t.subject === activeSubject.name);
+                setCompletedTests(subjectTests);
+            })
+            .catch(err => console.error('Tests fetch error:', err))
+            .finally(() => setTestsLoading(false));
+    }, [activeSection, activeSubject]);
+
+    // ── Fetch questions ───────────────────────────────────────────────────────
+    const fetchQuestions = useCallback(async () => {
+        if (!activeSubject || !selectedChapter) return;
+        setQuestionsLoading(true);
+
+        const manualList = extraQuestions
+            .filter(q => q.type === activeTab)
+            .map(q => ({ ...q, questionText: q.text, isManual: true }));
+
+        try {
+            const res = await API.get('/ai/questions', {
+                params: { subject: activeSubject.name, chapter: selectedChapter, type: TYPE_MAP[activeTab] }
+            });
+            const aiList = res.data.map(q => ({ ...q, isAI: true }));
+
+            try {
+                const testRes = await API.get('/tests', {
+                    params: { subjectId: activeSubject._id, chapter: selectedChapter }
+                });
+                const testForType = testRes.data.find(t => t.type === TYPE_MAP[activeTab]);
+                setCurrentTest(testForType || null);
+            } catch { }
+
+            setQuestions([...manualList, ...aiList]);
+        } catch {
+            setQuestions(manualList);
+        } finally {
+            setQuestionsLoading(false);
+        }
+    }, [activeSubject, selectedChapter, activeTab, extraQuestions]);
+
+    useEffect(() => { fetchQuestions(); }, [fetchQuestions]);
+
+    // ── Handlers ──────────────────────────────────────────────────────────────
+    const handleSidebarSelect = ({ chapterId, chapterTitle }) => {
+        if (chapterId)     setSelectedChapterId(chapterId);
+        if (chapterTitle)  setSelectedChapter(chapterTitle);
+    };
+
+    const handleSubjectSelect = (subjWrapper) => {
+        const subject = subjWrapper.subjectId;
+        setActiveSubject(subject);
+        setSelectedChapter('');
+        setSelectedChapterId('');
+        setDynamicModules([]);
+        setActiveSection('graph');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const handleBackToSubjects = () => {
+        setActiveSubject(null);
+        setSelectedChapter('');
+        setSelectedChapterId('');
+        setDynamicModules([]);
+    };
+
+    const handleAddQuestion = () => {
+        if (!newQuestion.text) { alert("Please enter question text"); return; }
+        setExtraQuestions([...extraQuestions, { ...newQuestion, id: Date.now() }]);
+        setIsAddModalOpen(false);
+        setNewQuestion({ text: '', type: 'mcq', options: ['', '', '', ''], correct: '', minWords: 20 });
+    };
+
+    const handleGenerateAIBank = async () => {
+        if (!activeSubject || !selectedChapter) return;
+        setIsGeneratingBank(true);
+        try {
+            try {
+                await API.post('/tests/create', { subjectId: activeSubject._id, chapter: selectedChapter, type: TYPE_MAP[activeTab] });
+            } catch (err) {
+                if (err.response?.status !== 400) console.error("Test creation block:", err);
+            }
+            await API.post('/ai/faculty-generate-bank', {
+                subject: activeSubject.name,
+                chapter: selectedChapter,
+                subjectId: activeSubject._id
+            });
+            alert('✅ AI generated 40 questions (20 BTL3 + 20 BTL4)! Review and approve each question before scheduling.');
+            fetchQuestions();
+        } catch (err) {
+            console.error("Error generating bank:", err);
+            alert('Failed to generate AI question bank.');
+        } finally {
+            setIsGeneratingBank(false);
+        }
+    };
+
+    const handleScheduleTest = async (timing) => {
+        if (!currentTest) return;
+        try {
+            await API.put(`/tests/${currentTest._id}/schedule`, timing);
+            setIsScheduleModalOpen(false);
+            alert("✅ Test scheduled successfully!");
+            fetchQuestions();
+        } catch (err) {
+            console.error("Error scheduling:", err);
+            alert(err.response?.data?.error || "Failed to schedule test.");
+        }
+    };
 
     const handleViewProgress = async (student) => {
         setSelectedStudent(student);
         setIsDetailModalOpen(true);
         setViewingDetails({ submissions: [], detailedProgress: [], loading: true });
-
         const sid = student.id || student._id;
         try {
             const [subsRes, progRes] = await Promise.all([
                 API.get(`/student/${sid}/submissions`),
                 API.get(`/student/${sid}/detailed-progress`)
             ]);
-            setViewingDetails({
-                submissions: subsRes.data,
-                detailedProgress: progRes.data,
-                loading: false
-            });
-        } catch (err) {
-            console.error("Error fetching details:", err);
+            setViewingDetails({ submissions: subsRes.data, detailedProgress: progRes.data, loading: false });
+        } catch {
             setViewingDetails(prev => ({ ...prev, loading: false }));
         }
     };
 
-    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const NAV_SECTIONS = [
+        { id: 'graph',     icon: <Network className="w-4 h-4" />,       label: 'Knowledge Graph' },
+        { id: 'questions', icon: <ClipboardList className="w-4 h-4" />, label: 'Question Bank' },
+        { id: 'students',  icon: <Users className="w-4 h-4" />,         label: 'Students' },
+        { id: 'reports',   icon: <BarChart3 className="w-4 h-4" />,     label: 'Reports' },
+    ];
 
-
+    // =====================================================================
+    // RENDER
+    // =====================================================================
     return (
         <div className="min-h-screen font-sans bg-slate-50 dark:bg-slate-950">
             <Background3D variant="default" />
             <Navbar type="dashboard" onSidebarToggle={() => setSidebarOpen(true)} />
 
             <div className="flex pt-16 min-h-screen">
-                <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} hideProgress={true} onSelect={handleSidebarSelect} />
+                <Sidebar
+                    isOpen={sidebarOpen}
+                    onClose={() => setSidebarOpen(false)}
+                    hideProgress={true}
+                    onSelect={handleSidebarSelect}
+                    dynamicModules={activeSubject ? dynamicModules : []}
+                    activeSubject={activeSubject}
+                />
 
-                <main className="flex-1 md:ml-64 p-6 md:p-10 max-w-7xl mx-auto w-full relative z-10">
-                    <div className="mb-10">
-                        <h1 className="text-3xl font-bold mb-2">{selectedSubject}</h1>
-                        <p className="text-slate-500">{selectedChapter || 'Master the building blocks of efficient software.'}</p>
-                    </div>
+                <main className="flex-1 md:ml-64 p-6 md:p-10 max-w-7xl mx-auto w-full relative z-10 pb-20">
 
-                    {/* ✅ SYLLABUS AI UPLOADER */}
-                    <SyllabusUploader />
+                    {/* ============================================= */}
+                    {/* PHASE 1: No active subject — Subject Catalog  */}
+                    {/* ============================================= */}
+                    {!activeSubject ? (
+                        <motion.div
+                            key="catalog"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.3 }}
+                        >
+                            {/* Header */}
+                            <div className="mb-8">
+                                <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-1">
+                                    <GraduationCap className="w-3.5 h-3.5" />
+                                    <span>Faculty Dashboard</span>
+                                </div>
+                                <h1 className="text-3xl font-black text-slate-800 dark:text-white leading-tight">
+                                    Your Subjects
+                                </h1>
+                                <p className="text-slate-500 text-sm mt-1">
+                                    {approvedSubjects.length > 0
+                                        ? 'Select a subject to manage, or request access to new ones.'
+                                        : 'You have no approved subjects yet. Select subjects below and request access from your admin.'}
+                                </p>
+                            </div>
 
-                    {/* ✅ STUDENTS LIST SECTION (NEW) */}
-                    {/* ✅ STUDENTS LIST SECTION (REFACTORED) */}
-                    <StudentList 
-                        students={students} 
-                        fetchError={fetchError} 
-                        onViewProgress={handleViewProgress} 
-                    />
+                            {/* Approved Subjects — Quick Access Cards */}
+                            {approvedSubjects.length > 0 && (
+                                <div className="mb-10">
+                                    <h2 className="text-sm font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                                        Your Active Subjects
+                                    </h2>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                        {approvedSubjects.map(wrapper => {
+                                            const subject = wrapper.subjectId;
+                                            if (!subject) return null;
+                                            return (
+                                                <motion.button
+                                                    key={subject._id}
+                                                    whileHover={{ scale: 1.02, y: -2 }}
+                                                    whileTap={{ scale: 0.98 }}
+                                                    onClick={() => handleSubjectSelect(wrapper)}
+                                                    className="group text-left p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 shadow-sm hover:shadow-xl hover:shadow-blue-500/10 transition-all"
+                                                >
+                                                    <div className="flex items-start justify-between mb-4">
+                                                        <div className="p-2.5 bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 rounded-xl">
+                                                            <Layers className="w-5 h-5" />
+                                                        </div>
+                                                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-500 transition-colors" />
+                                                    </div>
+                                                    <h3 className="font-bold text-slate-800 dark:text-white text-base mb-1">
+                                                        {subject.name}
+                                                    </h3>
+                                                    <p className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                                                        {subject.code}
+                                                    </p>
+                                                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                                                        <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest group-hover:underline">
+                                                            Open Workspace →
+                                                        </span>
+                                                    </div>
+                                                </motion.button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
 
-                    {/* ✅ QUESTION BANK SECTION (REFACTORED) */}
-                    <QuestionBank
-                        selectedChapter={selectedChapter}
-                        activeTab={activeTab}
-                        setActiveTab={setActiveTab}
-                        questionsLoading={questionsLoading}
-                        questions={questions}
-                        onAddQuestionClick={() => setIsAddModalOpen(true)}
-                    />
+                            {/* Full Subject Catalog — Request Access */}
+                            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+                                <SubjectRequestPanel
+                                    onApprovedSubjectsChange={setApprovedSubjects}
+                                    onSelectSubject={handleSubjectSelect}
+                                    activeSubjectId={null}
+                                />
+                            </div>
+                        </motion.div>
+                    ) : (
+                        /* ============================================= */
+                        /* PHASE 2: Active subject — Per-Subject View    */
+                        /* ============================================= */
+                        <motion.div
+                            key={`workspace-${activeSubject._id}`}
+                            initial={{ opacity: 0, x: 20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ duration: 0.3 }}
+                        >
+                            {/* Breadcrumb Header */}
+                            <div className="mb-8 flex items-center justify-between">
+                                <div>
+                                    <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-1">
+                                        <span className="cursor-pointer hover:underline" onClick={handleBackToSubjects}>
+                                            Faculty
+                                        </span>
+                                        <ChevronRight className="w-3 h-3" />
+                                        <span>{activeSubject.name}</span>
+                                    </div>
+                                    <h1 className="text-3xl font-black text-slate-800 dark:text-white leading-tight">
+                                        {NAV_SECTIONS.find(s => s.id === activeSection)?.label || 'Workspace'}
+                                    </h1>
+                                </div>
+                                <button
+                                    onClick={handleBackToSubjects}
+                                    className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:border-blue-500 transition-all"
+                                >
+                                    <ArrowLeft className="w-3.5 h-3.5" /> All Subjects
+                                </button>
+                            </div>
 
-                                        <AddQuestionModal 
-                        isOpen={isAddModalOpen} 
-                        onClose={() => setIsAddModalOpen(false)} 
-                        newQuestion={newQuestion} 
-                        setNewQuestion={setNewQuestion} 
-                        handleOptionChange={handleOptionChange} 
-                        handleAddQuestion={handleAddQuestion} 
-                    />
+                            {/* Section Tabs */}
+                            <div className="flex gap-1 p-1 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md border border-slate-200/50 dark:border-slate-800/50 rounded-2xl shadow-sm mb-8 overflow-x-auto scrollbar-hide">
+                                {NAV_SECTIONS.map(s => (
+                                    <button
+                                        key={s.id}
+                                        onClick={() => setActiveSection(s.id)}
+                                        className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex-shrink-0 ${
+                                            activeSection === s.id
+                                                ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25'
+                                                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
+                                        }`}
+                                    >
+                                        {s.icon}
+                                        {s.label}
+                                    </button>
+                                ))}
+                            </div>
 
-                    <StudentProgressModal 
-                        isOpen={isDetailModalOpen} 
-                        onClose={() => setIsDetailModalOpen(false)} 
-                        selectedStudent={selectedStudent} 
-                        viewingDetails={viewingDetails} 
-                    />
+                            {/* Section Content */}
+                            <AnimatePresence mode="wait">
+                                {activeSection === 'graph' && (
+                                    <motion.div key="graph" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                                        <SyllabusUploader selectedSubjectId={activeSubject?._id} />
+                                    </motion.div>
+                                )}
 
+                                {activeSection === 'questions' && (
+                                    <motion.div key="questions" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                                        <QuestionBank
+                                            selectedChapter={selectedChapter}
+                                            selectedSubject={activeSubject?.name}
+                                            activeTab={activeTab}
+                                            setActiveTab={setActiveTab}
+                                            questionsLoading={questionsLoading}
+                                            isGeneratingBank={isGeneratingBank}
+                                            questions={questions}
+                                            currentTest={currentTest}
+                                            onAddQuestionClick={() => setIsAddModalOpen(true)}
+                                            onGenerateAIBankClick={handleGenerateAIBank}
+                                            onScheduleTestClick={() => setIsScheduleModalOpen(true)}
+                                        />
+                                    </motion.div>
+                                )}
+
+                                {activeSection === 'students' && (
+                                    <motion.div key="students" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                                        <StudentList
+                                            students={students}
+                                            fetchError={fetchError}
+                                            onViewProgress={handleViewProgress}
+                                        />
+                                    </motion.div>
+                                )}
+
+                                {activeSection === 'reports' && (
+                                    <motion.div key="reports" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                                        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+                                            <h2 className="text-xl font-bold dark:text-white mb-5 flex items-center gap-2">
+                                                <BarChart3 className="w-5 h-5 text-blue-600" /> Subject Reports: {activeSubject?.name}
+                                            </h2>
+                                            {testsLoading ? (
+                                                <div className="text-center py-10">
+                                                    <div className="animate-spin w-7 h-7 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-3" />
+                                                    <p className="text-slate-500 text-sm">Loading tests...</p>
+                                                </div>
+                                            ) : completedTests.length === 0 ? (
+                                                <div className="text-center py-12 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700">
+                                                    <BarChart3 className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+                                                    <h3 className="font-bold text-slate-600 dark:text-slate-400">No data found</h3>
+                                                    <p className="text-slate-400 text-sm mt-1">Schedule a test for {activeSubject?.name} to see performance metrics.</p>
+                                                </div>
+                                            ) : (
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                    {completedTests.map(test => (
+                                                        <div key={test._id} className="group p-5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 hover:border-blue-500/50 transition-all">
+                                                            <div className="flex items-start justify-between mb-4">
+                                                                <div>
+                                                                    <div className="font-bold text-slate-800 dark:text-white leading-tight">{test.chapter}</div>
+                                                                    <div className="text-[10px] font-black uppercase tracking-widest text-blue-600 mt-1">{test.type} ASSESSMENT</div>
+                                                                </div>
+                                                                <span className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-tighter ${test.status === 'Completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                                                                    {test.status}
+                                                                </span>
+                                                            </div>
+                                                            <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-700">
+                                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{new Date(test.timing?.start).toLocaleDateString()}</span>
+                                                                <Link
+                                                                    to={`/faculty/reports/${test._id}`}
+                                                                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all shadow-md shadow-blue-500/20"
+                                                                >
+                                                                    View Insights
+                                                                </Link>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </motion.div>
+                    )}
                 </main>
             </div>
+
+            {/* Modals */}
+            <AddQuestionModal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} newQuestion={newQuestion} setNewQuestion={setNewQuestion} handleOptionChange={(i,v) => { const opts=[...newQuestion.options]; opts[i]=v; setNewQuestion({...newQuestion, options:opts}) }} handleAddQuestion={handleAddQuestion} />
+            <ScheduleTestModal isOpen={isScheduleModalOpen} onClose={() => setIsScheduleModalOpen(false)} onSchedule={handleScheduleTest} testDetails={{ chapter: selectedChapter, type: TYPE_MAP[activeTab] }} />
+            <StudentProgressModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} selectedStudent={selectedStudent} viewingDetails={viewingDetails} />
         </div>
     );
 }

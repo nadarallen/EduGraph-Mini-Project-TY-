@@ -47,7 +47,8 @@ CRITICAL RULES:
          "title": "Specific Prerequisite Concept",
          "description": "Short 1-sentence description",
          "detail": "Detailed explanation of this specific prerequisite concept",
-         "why": "Why this is a prerequisite for the current module"
+         "why": "Why this is a prerequisite for the current module",
+         "reason": "A concise 1-sentence explanation of WHY this concept must be learned before the parent module (e.g. 'Pointer arithmetic is fundamental to understanding how linked list nodes are stored and traversed in memory.')"
       }
     ]
   }

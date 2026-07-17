@@ -1,6 +1,6 @@
-// backend/controllers/aiQuestionController.js
 import { generateAdaptiveQuestion, generateQuestionsFromAI } from "../services/aiQuestionService.js";
 import AIGeneratedQuestion from "../models/AIGeneratedQuestion.js";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 /**
  * Controller to handle adaptive AI question generation (Single question)
@@ -107,5 +107,96 @@ export const generateAndStoreQuestions = async (req, res) => {
             error: "Failed to generate AI questions",
             details: error.message
         });
+    }
+};
+
+/**
+ * Controller to generate the EXACT 40 question bank for testing (20 BTL3, 20 BTL4)
+ * For demo purposes, we will mock this batch slightly so it resolves quickly but fits the schema
+ */
+export const facultyGenerateBank = async (req, res) => {
+    const { subject, chapter } = req.body;
+    if (!subject || !chapter) return res.status(400).json({ error: "Missing subject or chapter" });
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY missing from environment" });
+
+    try {
+        console.log(`Generating 40 real AI questions (20 BTL3, 20 BTL4) for ${chapter}...`);
+        
+        const genAI = new GoogleGenerativeAI(apiKey);
+        const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+
+        const prompt = `You are an expert professor writing multiple choice questions for a university exam.
+Generate a JSON array of exactly 40 multiple-choice questions for the subject "${subject}", specifically regarding the chapter/module "${chapter}".
+
+RULES:
+1. The first 20 questions MUST test Bloom's Taxonomy Level 3 (BTL3 - Application).
+2. The next 20 questions MUST test Bloom's Taxonomy Level 4 (BTL4 - Analysis).
+3. Do NOT include markdown blocks (\`\`\`json). Return STRICTLY valid JSON.
+4. Schema for each object:
+{
+  "subject": "${subject}",
+  "chapter": "${chapter}",
+  "type": "MCQ",
+  "btlLevel": <3 or 4>,
+  "questionText": "The question...?",
+  "options": ["A", "B", "C", "D"],
+  "correctAnswer": "The exact string of the correct option",
+  "marks": 2,
+  "status": "pending",
+  "generatedBy": "AI"
+}`;
+
+        const result = await model.generateContent(prompt);
+        let cleanedText = result.response.text().replace(/```json/g, '').replace(/```/g, '').trim();
+        
+        const generatedJSON = JSON.parse(cleanedText);
+        
+        const saved = await AIGeneratedQuestion.insertMany(generatedJSON);
+        res.status(201).json({ msg: "Bank generated", count: saved.length, questions: saved });
+    } catch (err) {
+        console.error("Error generating real bank:", err);
+        res.status(500).json({ error: "Failed to generate AI question bank" });
+    }
+};
+
+/**
+ * Controller to update a question status (Approve/Reject)
+ */
+export const updateQuestionStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+        const updated = await AIGeneratedQuestion.findByIdAndUpdate(id, { status }, { new: true });
+        res.json({ msg: "Status updated", question: updated });
+    } catch (err) {
+        console.error("Error updating status:", err);
+        res.status(500).json({ error: "Failed to update status" });
+    }
+};
+/**
+ * Controller to get approval summary count for a question bank
+ * GET /api/ai/approval-summary?subject=X&chapter=Y&type=MCQ
+ */
+export const getApprovalSummary = async (req, res) => {
+    const { subject, chapter, type } = req.query;
+    try {
+        const baseQuery = {};
+        if (subject) baseQuery.subject = subject;
+        if (chapter) baseQuery.chapter = chapter;
+        if (type)    baseQuery.type    = type;
+
+        const [total, approved, pending, rejected] = await Promise.all([
+            AIGeneratedQuestion.countDocuments(baseQuery),
+            AIGeneratedQuestion.countDocuments({ ...baseQuery, status: 'approved' }),
+            AIGeneratedQuestion.countDocuments({ ...baseQuery, status: 'pending' }),
+            AIGeneratedQuestion.countDocuments({ ...baseQuery, status: 'rejected' }),
+        ]);
+
+        res.json({ total, approved, pending, rejected, allApproved: total > 0 && approved === total });
+    } catch (err) {
+        console.error('Error fetching approval summary:', err);
+        res.status(500).json({ error: 'Failed to fetch approval summary' });
     }
 };

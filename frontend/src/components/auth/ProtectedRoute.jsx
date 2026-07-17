@@ -2,7 +2,7 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
-export default function ProtectedRoute({ children }) {
+export default function ProtectedRoute({ children, allowedRoles }) {
   const auth = useAuth();
 
   // Check if auth context is loaded
@@ -23,6 +23,20 @@ export default function ProtectedRoute({ children }) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // User is authenticated, render children
+  // Role-based guard: if allowedRoles is specified, check if user's role is permitted
+  if (allowedRoles && allowedRoles.length > 0) {
+    if (!allowedRoles.includes(user.role)) {
+      // Redirect to the correct dashboard based on actual role
+      if (user.role === 'faculty') {
+        return <Navigate to="/faculty/dashboard" replace />;
+      } else if (user.role === 'admin') {
+        return <Navigate to="/admin" replace />;
+      } else {
+        return <Navigate to="/dashboard" replace />;
+      }
+    }
+  }
+
+  // User is authenticated and authorized, render children
   return children;
 }

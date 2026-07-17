@@ -1,0 +1,114 @@
+{
+  "type": "test_closure",
+  "timestamp": "2026-04-17T18:00:00Z",
+  "faculty": {
+    "email": "dr.smith@example.com",
+    "name": "Dr. Smith",
+    "id": "507f1f77bcf86cd799439013"
+  },
+  "test": {
+    "name": "Data Structures Final Exam",
+    "type": "MCQ",
+    "id": "507f1f77bcf86cd799439012",
+    "startDate": "2026-04-10T09:00:00Z",
+    "endDate": "2026-04-17T18:00:00Z"
+  },
+  "statistics": {
+    "totalSubmissions": 45,
+    "averageScore": 7.2,
+    "medianScore": 8,
+    "passRate": 82.2,
+    "failRate": 17.8,
+    "scoreDistribution": {
+      "0-20": 2,
+      "21-40": 3,
+      "41-60": 3,
+      "61-80": 15,
+      "81-100": 22
+    }
+  },
+  "atRiskStudents": [
+    {
+      "studentName": "Bob Wilson",
+      "studentEmail": "bob.wilson@example.com",
+      "score": 3,
+      "totalQuestions": 10,
+      "percentage": 30,
+      "submittedAt": "2026-04-12T10:15:00Z",
+      "weakTopics": ["Sorting Algorithms", "Time Complexity"]
+    },
+    {
+      "studentName": "Alice Johnson",
+      "studentEmail": "alice.johnson@example.com",
+      "score": 4,
+      "totalQuestions": 10,
+      "percentage": 40,
+      "submittedAt": "2026-04-15T14:30:00Z",
+      "weakTopics": ["Trees", "Graphs"]
+    },
+    {
+      "studentName": "Charlie Brown",
+      "studentEmail": "charlie.brown@example.com",
+      "score": 5,
+      "totalQuestions": 10,
+      "percentage": 50,
+      "submittedAt": "2026-04-14T11:20:00Z",
+      "weakTopics": ["Linked Lists", "Recursion"]
+    },
+    {
+      "studentName": "Diana Prince",
+      "studentEmail": "diana.prince@example.com",
+      "score": 5,
+      "totalQuestions": 10,
+      "percentage": 50,
+      "submittedAt": "2026-04-16T09:45:00Z",
+      "weakTopics": ["Dynamic Programming", "Graphs"]
+    },
+    {
+      "studentName": "Ethan Hunt",
+      "studentEmail": "ethan.hunt@example.com",
+      "score": 5,
+      "totalQuestions": 10,
+      "percentage": 50,
+      "submittedAt": "2026-04-13T15:30:00Z",
+      "weakTopics": ["Sorting Algorithms", "Trees"]
+    },
+    {
+      "studentName": "Fiona Green",
+      "studentEmail": "fiona.green@example.com",
+      "score": 5,
+      "totalQuestions": 10,
+      "percentage": 50,
+      "submittedAt": "2026-04-17T08:15:00Z",
+      "weakTopics": ["Hash Tables", "Time Complexity"]
+    },
+    {
+      "studentName": "George Miller",
+      "studentEmail": "george.miller@example.com",
+      "score": 5,
+      "totalQuestions": 10,
+      "percentage": 50,
+      "submittedAt": "2026-04-11T13:50:00Z",
+      "weakTopics": ["Stacks", "Queues"]
+    },
+    {
+      "studentName": "Hannah Lee",
+      "studentEmail": "hannah.lee@example.com",
+      "score": 5,
+      "totalQuestions": 10,
+      "percentage": 50,
+      "submittedAt": "2026-04-17T17:30:00Z",
+      "weakTopics": ["Graphs", "Recursion"]
+    }
+  ],
+  "recommendations": {
+    "commonWeakTopics": ["Sorting Algorithms", "Graphs", "Time Complexity", "Trees"],
+    "suggestedActions": [
+      "Schedule review session on Sorting Algorithms - 5 students struggling",
+      "Provide additional practice problems for Graphs - 4 students need help",
+      "Consider one-on-one tutoring for students below 40%",
+      "Create supplementary materials for Time Complexity concepts",
+      "Organize study group for Trees and Graph algorithms"
+    ]
+  }
+}

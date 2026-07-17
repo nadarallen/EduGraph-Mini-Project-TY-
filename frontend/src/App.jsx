@@ -15,6 +15,8 @@ import Analytics from './pages/Analytics';
 import PrerequisiteRoadmap from './pages/PrerequisiteRoadmap';
 import Scores from './pages/Scores';
 import MyTests from './pages/MyTests';
+import AdminDashboard from './pages/AdminDashboard';
+import ReportsDashboard from './pages/ReportsDashboard';
 function App() {
   return (
     <Router>
@@ -23,60 +25,74 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/create-account" element={<CreateAccount />} />
 
-        {/* Protected Routes */}
+        {/* ===== Student Routes ===== */}
         <Route path="/dashboard" element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['student']}>
             <Dashboard />
           </ProtectedRoute>
         } />
-        <Route path="/faculty/dashboard" element={
-          <ProtectedRoute>
-            <FacultyDashboard />
-          </ProtectedRoute>
-        } />
         <Route path="/quiz" element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['student']}>
             <Quiz />
           </ProtectedRoute>
         } />
         <Route path="/result" element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['student']}>
             <Result />
           </ProtectedRoute>
         } />
         <Route path="/expand" element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['student', 'faculty']}>
             <Expand />
           </ProtectedRoute>
         } />
         <Route path="/descriptive-test" element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['student']}>
             <DescriptiveTest />
           </ProtectedRoute>
         } />
         <Route path="/coding-test" element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['student']}>
             <CodingTest />
           </ProtectedRoute>
         } />
         <Route path="/analytics" element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['student']}>
             <Analytics />
           </ProtectedRoute>
         } />
         <Route path="/prerequisites" element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['student']}>
             <PrerequisiteRoadmap />
           </ProtectedRoute>
         } />
         <Route path="/scores" element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['student']}>
             <Scores />
           </ProtectedRoute>
         } />
         <Route path="/my-tests" element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['student']}>
             <MyTests />
+          </ProtectedRoute>
+        } />
+
+        {/* ===== Faculty Routes ===== */}
+        <Route path="/faculty/dashboard" element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <FacultyDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/faculty/reports/:testId" element={
+          <ProtectedRoute allowedRoles={['faculty']}>
+            <ReportsDashboard />
+          </ProtectedRoute>
+        } />
+
+        {/* ===== Admin Routes ===== */}
+        <Route path="/admin" element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminDashboard />
           </ProtectedRoute>
         } />
       </Routes>

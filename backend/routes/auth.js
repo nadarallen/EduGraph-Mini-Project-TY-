@@ -98,6 +98,42 @@ router.post("/login", async (req, res) => {
   }
 });
 
+// ---------------------- GENERATE GRAPH ID ----------------------
+router.post("/generate-graph-id", async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name) {
+      return res.status(400).json({ msg: "Name is required to generate Graph ID" });
+    }
+
+    // Clean name: remove non-alphabetic chars, uppercase it
+    let cleanName = name.replace(/[^a-zA-Z]/g, "").toUpperCase();
+    if (cleanName.length < 4) {
+      cleanName = cleanName.padEnd(4, "X");
+    } else {
+      cleanName = cleanName.substring(0, 4);
+    }
+
+    let isUnique = false;
+    let candidate = "";
+
+    while (!isUnique) {
+      const randomDigits = Math.floor(1000 + Math.random() * 9000).toString(); // 1000 to 9999
+      candidate = `${cleanName}${randomDigits}`;
+      
+      const existingUser = await User.findOne({ graphId: candidate });
+      if (!existingUser) {
+        isUnique = true;
+      }
+    }
+
+    res.status(200).json({ graphId: candidate });
+  } catch (err) {
+    console.error("GENERATE GRAPH ID ERROR:", err);
+    res.status(500).json({ msg: "Server error generating Graph ID" });
+  }
+});
+
 // ===================== FIREBASE AUTH ROUTES =====================
 
 // ---------------------- FIREBASE LOGIN ----------------------
@@ -175,7 +211,7 @@ router.post("/firebase-login", firebaseAuth, async (req, res) => {
 router.post("/firebase-register", firebaseAuth, async (req, res) => {
   try {
     const { uid, email, name: firebaseName } = req.firebaseUser;
-    const { name, role, subject } = req.body;
+    const { name, role, subject, graphId } = req.body;
 
     // Check if user already exists
     const existingUser = await User.findOne({
@@ -198,6 +234,7 @@ router.post("/firebase-register", firebaseAuth, async (req, res) => {
       authProvider: "email",
       role,
       subject,
+      graphId,
     });
 
     res.status(201).json({

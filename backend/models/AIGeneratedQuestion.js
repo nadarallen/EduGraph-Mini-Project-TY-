@@ -1,6 +1,16 @@
 import mongoose from "mongoose";
 
 const aiGeneratedQuestionSchema = new mongoose.Schema({
+    subjectId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Subject",
+        default: null
+    },
+    testId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Test",
+        default: null
+    },
     subject: {
         type: String,
         required: true,
@@ -57,6 +67,15 @@ const aiGeneratedQuestionSchema = new mongoose.Schema({
     generatedBy: {
         type: String,
         default: "AI"
+    },
+    status: {
+        type: String,
+        enum: ["pending", "approved", "rejected"],
+        default: "pending"
+    },
+    lockedForTest: {
+        type: Boolean,
+        default: false
     },
     createdAt: {
         type: Date,

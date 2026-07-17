@@ -1,0 +1,43 @@
+{
+  "type": "student_report",
+  "timestamp": "2026-04-17T15:45:00Z",
+  "student": {
+    "email": "alice.johnson@example.com",
+    "name": "Alice Johnson",
+    "id": "507f1f77bcf86cd799439022"
+  },
+  "test": {
+    "name": "Algorithms - Sorting Test",
+    "type": "MCQ",
+    "id": "507f1f77bcf86cd799439023"
+  },
+  "performance": {
+    "score": 4,
+    "totalQuestions": 10,
+    "percentage": 40,
+    "correctCount": 4,
+    "incorrectCount": 6,
+    "isAtRisk": true
+  },
+  "topicBreakdown": [
+    {
+      "topic": "Bubble Sort",
+      "correct": 1,
+      "total": 3,
+      "percentage": 33
+    },
+    {
+      "topic": "Quick Sort",
+      "correct": 2,
+      "total": 4,
+      "percentage": 50
+    },
+    {
+      "topic": "Time Complexity",
+      "correct": 1,
+      "total": 3,
+      "percentage": 33
+    }
+  ],
+  "submittedAt": "2026-04-17T15:44:30Z"
+}
