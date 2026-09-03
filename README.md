@@ -11,7 +11,7 @@
 [![Neo4j](https://img.shields.io/badge/Neo4j-Graph_DB-008CC1?style=for-the-badge&logo=neo4j&logoColor=white)](https://neo4j.com)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://mongodb.com)
 
-*EduGraph is a full-stack, AI-native education platform that predicts student performance using **Graph Neural Networks**, quantifies uncertainty via **Bayesian Deep Learning**, and auto-generates personalized remedial content using a local **RAG pipeline** — all powered by a real-time **Neo4j knowledge graph**.*
+*GraphEdu is a full-stack, AI-native education platform that predicts student performance using **Graph Neural Networks**, quantifies uncertainty via **Bayesian Deep Learning**, and auto-generates personalized remedial content using a local **RAG pipeline** — all powered by a real-time **Neo4j knowledge graph**.*
 
 </div>
 
@@ -34,7 +34,7 @@
 
 ## 🧠 Overview
 
-EduGraph goes far beyond a traditional quiz platform. It models the *relationships between concepts* using a **knowledge graph**, then runs a **Graph Convolutional Network (GCN)** over that graph to reason about how a student's performance on one topic propagates to related topics.
+GraphEdu goes far beyond a traditional quiz platform. It models the *relationships between concepts* using a **knowledge graph**, then runs a **Graph Convolutional Network (GCN)** over that graph to reason about how a student's performance on one topic propagates to related topics.
 
 The platform combines:
 
@@ -233,7 +233,7 @@ The knowledge base is embedded using **HuggingFace `all-MiniLM-L6-v2`**, chunked
 ## 📁 Project Structure
 
 ```
-EduGraph/
+GraphEdu/
 ├── frontend/                    # React + Vite SPA
 │   └── src/
 │       ├── pages/
@@ -302,8 +302,8 @@ EduGraph/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/EduGraph.git
-cd EduGraph
+git clone https://github.com/your-username/GraphEdu.git
+cd GraphEdu
 ```
 
 ### 2. Backend Setup (Node.js API)
