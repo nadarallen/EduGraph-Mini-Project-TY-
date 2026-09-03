@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎓 EduGraph
+# 🎓 GraphEdu
 
 ### AI-Powered Adaptive Learning Platform with Knowledge Graph Intelligence
 
