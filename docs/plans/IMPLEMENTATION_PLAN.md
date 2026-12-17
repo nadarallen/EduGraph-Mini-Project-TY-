@@ -9,9 +9,9 @@ fast-forward, report the conflicting files and stop. Never rebase or force-push.
 
 ## E1 — Secret and junk cleanup (CP)
 Owned: ml_backend/.env, ml_backend/.env.example, .gitignore, backend/.gitignore, backend/check_*.js, backend/check_*.txt, backend/debug_*.js, .DS_Store, README.md
-- [ ] `git rm --cached ml_backend/.env`, add ml_backend/.env.example with an empty GROQ_API_KEY, ignore `.env` everywhere. (The key stays in git history; the owner must rotate it.)
-- [ ] Remove the check_*/debug_* scripts and their output, plus .DS_Store.
-- [ ] README: env vars needed for backend (Firebase, Neo4j) and ml_backend (Groq).
+- [x] `git rm --cached ml_backend/.env`, add ml_backend/.env.example with an empty GROQ_API_KEY, ignore `.env` everywhere. (The key stays in git history; the owner must rotate it.)
+- [x] Remove the check_*/debug_* scripts and their output, plus .DS_Store.
+- [x] README: env vars needed for backend (Firebase, Neo4j) and ml_backend (Groq).
 
 ## E2 — Dependencies and tests (AG, high) — after E1 merged
 Owned: backend/**, ml_backend/** (code and manifests), frontend package manifests
