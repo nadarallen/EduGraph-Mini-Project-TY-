@@ -308,10 +308,23 @@ cd GraphEdu
 
 ### 2. Backend Setup (Node.js API)
 
+Create `backend/.env` with the variables required by the services:
+
+| Variable | Required for |
+|---|---|
+| `MONGO_URI` | MongoDB connection |
+| `NEO4J_URI` | Neo4j connection |
+| `NEO4J_USER` | Neo4j authentication |
+| `NEO4J_PASSWORD` | Neo4j authentication |
+| `FIREBASE_SERVICE_ACCOUNT_PATH` | Firebase Admin authentication |
+| `GEMINI_API_KEY` | Gemini-backed graph and question generation |
+| `JWT_SECRET` | Backend JWT signing |
+
 ```bash
 cd backend
 cp .env.example .env
-# Fill in: MONGO_URI, NEO4J_URI, NEO4J_USER, NEO4J_PASS, GEMINI_API_KEY, JWT_SECRET
+# Fill in: MONGO_URI, NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD,
+# FIREBASE_SERVICE_ACCOUNT_PATH, GEMINI_API_KEY, JWT_SECRET
 
 npm install
 node server.js        # Starts on port 5001
@@ -326,6 +339,12 @@ npm run dev           # Starts on port 5173
 ```
 
 ### 4. ML Backend Setup (Python)
+
+Copy `ml_backend/.env.example` to `ml_backend/.env` and set:
+
+| Variable | Required for |
+|---|---|
+| `GROQ_API_KEY` | Groq-backed ML backend requests |
 
 ```bash
 cd ml_backend
