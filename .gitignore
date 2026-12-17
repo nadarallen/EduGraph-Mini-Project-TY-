@@ -1,3 +1,9 @@
 node_modules
 .env
 backend/.env
+
+# workspace scaffold
+.env.*
+!.env.example
+.DS_Store
+*.swp
