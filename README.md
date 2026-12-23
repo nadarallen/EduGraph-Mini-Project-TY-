@@ -17,6 +17,17 @@
 
 ---
 
+## 🎓 Project Context and My Role
+
+GraphEdu (first named EduGraph) is a team third-year college project. This repository is a fork of [RoughBolt/EduGraph-Mini-Project-TY-](https://github.com/RoughBolt/EduGraph-Mini-Project-TY-). The team includes Karthik S, Shloka Karbhajan, Shubham Khilari, RoughBolt and me, and credit for the project belongs to all of us.
+
+**My role (Allen Nadar):**
+
+- **Avishkar 2025:** I presented GraphEdu at Avishkar 2025.
+- **Bloom's Taxonomy Levels:** I worked with the team on classifying and improving the generated questions by Bloom's Taxonomy Level (BTL3 and BTL4), along with other improvements to the platform.
+
+---
+
 ## 📋 Table of Contents
 
 - [Overview](#-overview)
@@ -302,8 +313,8 @@ GraphEdu/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/GraphEdu.git
-cd GraphEdu
+git clone https://github.com/nadarallen/EduGraph-Mini-Project-TY-.git
+cd EduGraph-Mini-Project-TY-
 ```
 
 ### 2. Backend Setup (Node.js API)
