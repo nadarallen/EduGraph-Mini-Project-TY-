@@ -21,10 +21,11 @@
 
 GraphEdu (first named EduGraph) is a team third-year college project. This repository is a fork of [RoughBolt/EduGraph-Mini-Project-TY-](https://github.com/RoughBolt/EduGraph-Mini-Project-TY-). The team includes Karthik S, Shloka Karbhajan, Shubham Khilari, RoughBolt and me, and credit for the project belongs to all of us.
 
-**My role (Allen Nadar):**
+**My contribution (Allen Nadar):**
 
-- **Avishkar 2025:** I presented GraphEdu at Avishkar 2025.
-- **Bloom's Taxonomy Levels:** I worked with the team on classifying and improving the generated questions by Bloom's Taxonomy Level (BTL3 and BTL4), along with other improvements to the platform.
+- **Avishkar 2025:** I presented GraphEdu with the team at Avishkar 2025, a university-level research competition. The team's paper on GraphEdu is in the publication process.
+- **Bloom's Taxonomy Levels:** I improved how the generated questions are classified and pitched at Bloom's Taxonomy Levels BTL3 and BTL4.
+- **Bayesian mastery model:** I improved the Bayesian neural network algorithm that scores each student's topic mastery with an uncertainty estimate (Monte Carlo Dropout over the GCN, in `ml_backend/model/bayesian.py`).
 
 ---
 
