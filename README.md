@@ -31,6 +31,8 @@ GraphEdu (first named EduGraph) is a team third-year college project. This repos
 
 ## 📋 Table of Contents
 
+- [Screenshots](#screenshots)
+- [How it works](#how-it-works)
 - [Overview](#-overview)
 - [System Architecture](#-system-architecture)
 - [ML Intelligence Pipeline](#-ml-intelligence-pipeline)
@@ -41,6 +43,56 @@ GraphEdu (first named EduGraph) is a team third-year college project. This repos
 - [API Reference](#-api-reference)
 - [Role-Based Access](#-role-based-access)
 - [Technical Highlights](#-technical-highlights)
+
+---
+
+## Screenshots
+
+| Start page | Sign in |
+|---|---|
+| ![Start page with the line "Learning isn't Linear" over a network of hexagons](docs/screenshots/landing.png) | ![Sign-in page for students, faculty and admins](docs/screenshots/login.png) |
+
+| Subjects | One subject |
+|---|---|
+| ![Subject selection with four subject cards](docs/screenshots/subjects.png) | ![Data Structures page with mastery, topics done and modules](docs/screenshots/dashboard.png) |
+
+| Knowledge graph | Class report for teachers |
+|---|---|
+| ![Knowledge graph with topics joined to the ideas they need](docs/screenshots/graph.png) | ![Class report with attempts, average score, score distribution and top performers](docs/screenshots/report.png) |
+
+*The app's own pages with made-up students and scores.*
+
+## How it works
+
+Topics build on each other: trees are hard without recursion, and recursion is hard without functions. GraphEdu stores these links as a graph. When a student does badly in a test, it can show which earlier idea to go back to.
+
+```mermaid
+flowchart LR
+    T["Teacher"] -->|"six module titles"| API["API<br/>(Express)"]
+    API -->|"what comes before what?"| G["Gemini"]
+    API --> N[("Neo4j<br/>topic graph")]
+    API --> M[("MongoDB<br/>users, tests, results")]
+    S["Student"] -->|"takes a test"| API
+    API -->|"scores"| ML["ML service<br/>(FastAPI)"]
+    ML --> P["Risk per topic,<br/>with uncertainty"]
+    S -->|"asks for help"| R["Textbook search<br/>+ LLaMA3"]
+    R --> Plan["Study plan"]
+```
+
+1. **Build the graph.** A teacher enters the six modules of a subject. Gemini suggests which ideas each one needs. The result is stored in Neo4j.
+2. **Prepare questions.** A teacher can let an AI model write questions at Bloom levels 3 (apply) and 4 (analyse), and approves or rejects each one. The student tests in this version still use a built-in question set.
+3. **Take a test.** The student answers in the browser. The score is stored in MongoDB, and a topic passed with 60 % or more is marked as done in the graph.
+4. **Estimate the risk.** After a test, the API sends the score to the ML service. It puts the score on the graph and runs a graph neural network 20 times, with random parts switched off. The average is the estimate, and the spread shows how sure it is. The result is saved with the test, but the app does not show it yet.
+5. **Help.** For a weak topic, the matching textbook passages are found and a local LLaMA3 model turns them into a short study plan.
+6. **Look back.** Students see their graph and progress. Teachers see a report for the class and for each student.
+
+| Part | What it does | Code |
+|---|---|---|
+| Web app | Pages for students, teachers and admins | `frontend/` |
+| API | Accounts, graph, questions, tests, reports | `backend/` |
+| ML service | Graph network, uncertainty, textbook search | `ml_backend/` |
+
+> **Known limits of this version:** the graph network has no trained weights in the repository, so `/predict` shows how the method works but its numbers are not real predictions yet. The API also sends scores to port 8000, while the ML service starts on 8001, so score prediction fails until one of them is changed.
 
 ---
 
